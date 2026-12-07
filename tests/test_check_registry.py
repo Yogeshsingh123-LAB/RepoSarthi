@@ -1,4 +1,4 @@
-"""Tests for :mod:`repodoctor.check_registry`."""
+"""Tests for :mod:`reposarthi.check_registry`."""
 
 from __future__ import annotations
 
@@ -6,14 +6,14 @@ from pathlib import Path
 
 import pytest
 
-import repodoctor.check_registry as registry
-from repodoctor.check_registry import (
+import reposarthi.check_registry as registry
+from reposarthi.check_registry import (
     RegisteredCheck,
     check,
     registered_checks,
     run_all_checks,
 )
-from repodoctor.models import Finding, RepoSnapshot, empty_git_stats
+from reposarthi.models import Finding, RepoSnapshot, empty_git_stats
 
 
 def snapshot_stub() -> RepoSnapshot:

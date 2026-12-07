@@ -1,4 +1,4 @@
-"""Data models shared across RepoDoctor modules."""
+"""Data models shared across RepoSarthi modules."""
 
 from __future__ import annotations
 

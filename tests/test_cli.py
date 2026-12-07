@@ -1,4 +1,4 @@
-"""Integration tests for :mod:`repodoctor.cli` using typer's CliRunner."""
+"""Integration tests for :mod:`reposarthi.cli` using typer's CliRunner."""
 
 from __future__ import annotations
 
@@ -10,8 +10,8 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from repodoctor import llm
-from repodoctor.cli import app
+from reposarthi import llm
+from reposarthi.cli import app
 
 runner = CliRunner()
 
@@ -27,7 +27,7 @@ def write(root: Path, name: str, data: str | bytes = "x\n") -> None:
 
 @pytest.fixture(autouse=True)
 def no_api_key(monkeypatch: pytest.MonkeyPatch) -> None:
-    for name in ("REPODOCTOR_API_KEY", "REPODOCTOR_BASE_URL", "REPODOCTOR_MODEL"):
+    for name in ("REPOSARTHI_API_KEY", "REPOSARTHI_BASE_URL", "REPOSARTHI_MODEL"):
         monkeypatch.delenv(name, raising=False)
 
 
@@ -50,11 +50,11 @@ def test_markdown_report_has_expected_findings_and_deductions(bad_repo: Path) ->
     code, out, _err = audit(str(bad_repo), "--no-llm")
 
     assert code == 0
-    assert out.startswith("# RepoDoctor Report - shop\n")
+    assert out.startswith("# RepoSarthi Report - shop\n")
     # Deductions: Tests -10 (critical), Docs -6 -3 (critical + major),
     # CICD -3 -1.2 (major + minor), Hygiene -4 -0.8 (critical + minor).
     assert "**Score: 72/100 (Grade B)**" in out
-    assert "![score](https://img.shields.io/badge/repodoctor-72%2F100-green)" in out
+    assert "![score](https://img.shields.io/badge/reposarthi-72%2F100-green)" in out
     assert "| Tests | 15 | 25 |" in out
     assert "| Security | 25 | 25 |" in out
     assert "| Docs | 6 | 15 |" in out
@@ -107,7 +107,7 @@ def test_out_writes_a_file_and_keeps_stdout_empty(bad_repo: Path, tmp_path: Path
     assert code == 0
     assert out == ""
     text = target.read_text(encoding="utf-8")
-    assert text.startswith("# RepoDoctor Report - shop")
+    assert text.startswith("# RepoSarthi Report - shop")
     assert "Database file committed to the repository" in text
 
 
@@ -146,7 +146,7 @@ def test_min_grade_gate_on_a_grade_b_repo(
     code, out, err = audit(str(bad_repo), "--no-llm", "--min-grade", min_grade)
 
     assert code == expected
-    assert out.startswith("# RepoDoctor Report")  # the report is still printed
+    assert out.startswith("# RepoSarthi Report")  # the report is still printed
     if expected:
         assert "Gate failed: grade B is below the minimum A" in err
 
@@ -195,7 +195,7 @@ def test_remote_audit_clones_scores_and_cleans_up(
     code, out, _err = audit(git_repo.as_uri(), "--no-llm")
 
     assert code == 0
-    assert out.startswith("# RepoDoctor Report - repo")
+    assert out.startswith("# RepoSarthi Report - repo")
     assert len(clones) == 1
     assert not clones[0].exists()
 
@@ -204,7 +204,7 @@ def test_missing_key_is_reported_as_static_only_without_flag(bad_repo: Path) -> 
     code, out, err = audit(str(bad_repo))
 
     assert code == 0
-    assert "static-only (REPODOCTOR_API_KEY not set)" in err
+    assert "static-only (REPOSARTHI_API_KEY not set)" in err
     assert "Static-only mode" in out
 
 
@@ -224,7 +224,7 @@ def test_llm_findings_are_added_but_never_change_the_score(
         ]
     )
     completion = json.dumps({"choices": [{"message": {"content": reply}}]})
-    monkeypatch.setenv("REPODOCTOR_API_KEY", "key")
+    monkeypatch.setenv("REPOSARTHI_API_KEY", "key")
     monkeypatch.setattr(llm, "_post", lambda *_a: (200, completion))
 
     code, out, err = audit(str(bad_repo))
@@ -240,7 +240,7 @@ def test_no_llm_flag_never_calls_the_network(
     bad_repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     calls: list[object] = []
-    monkeypatch.setenv("REPODOCTOR_API_KEY", "key")
+    monkeypatch.setenv("REPOSARTHI_API_KEY", "key")
     monkeypatch.setattr(llm, "_post", lambda *a: calls.append(a) or (200, "{}"))
 
     code, _out, err = audit(str(bad_repo), "--no-llm")
@@ -248,3 +248,27 @@ def test_no_llm_flag_never_calls_the_network(
     assert code == 0
     assert calls == []
     assert "static-only (--no-llm)" in err
+
+
+def test_exclude_option_removes_demo_fixtures_from_the_audit(bad_repo: Path) -> None:
+    write(bad_repo, "examples/leaky/.env", "TOKEN=fake\n")
+    _code, plain, _err = audit(str(bad_repo), "--no-llm", "--format", "json")
+    _code, excluded, err = audit(
+        str(bad_repo), "--no-llm", "--format", "json", "-x", "examples"
+    )
+
+    assert "examples/leaky/.env" in plain
+    assert "examples/leaky/.env" not in excluded
+    assert "excluded: examples" in err
+
+
+def test_exclude_option_is_repeatable_and_changes_the_score(bad_repo: Path) -> None:
+    code, out, _err = audit(
+        str(bad_repo), "--no-llm", "--format", "json", "--exclude", "data", "--exclude", "app.py"
+    )
+    payload = json.loads(out)
+
+    assert code == 0
+    ids = {item["check_id"] for item in payload["findings"]}
+    assert "committed-db" not in ids
+    assert payload["repository"]["total_files"] == 1  # only lib.py remains

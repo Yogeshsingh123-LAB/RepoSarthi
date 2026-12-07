@@ -1,10 +1,10 @@
-# RepoDoctor — Project Decisions
+# RepoSarthi — Project Decisions
 
 ## Project name
-RepoDoctor
+RepoSarthi
 
 ## Purpose
-RepoDoctor is a Python CLI tool that audits a GitHub repository or local project folder for production readiness and produces a scored report.
+RepoSarthi is a Python CLI tool that audits a GitHub repository or local project folder for production readiness and produces a scored report.
 
 ## Project rules
 - Target Python 3.11 or newer and use type hints everywhere.
@@ -19,7 +19,7 @@ RepoDoctor is a Python CLI tool that audits a GitHub repository or local project
 ## Step 2 — models and collector
 
 - **`gitinfo.py` split.** Git calls (remote detection, `git clone --depth 50`,
-  read-only history stats) live in a separate `repodoctor/gitinfo.py` module so
+  read-only history stats) live in a separate `reposarthi/gitinfo.py` module so
   neither it nor `collector.py` approaches the 300-line limit. `collector.py`
   re-exports `is_remote_source` and wraps `GitError` into `CollectionError`.
 - **Clone lifetime.** `collect(source)` keeps the temp clone alive (the returned
@@ -63,7 +63,7 @@ RepoDoctor is a Python CLI tool that audits a GitHub repository or local project
 - **Module split.** `checks.py` holds all 15 rules; the registry machinery
   (`check` decorator, `RegisteredCheck`, `registered_checks`, `run_all_checks`)
   lives in `check_registry.py` and is re-exported from `checks.py`, keeping both
-  files well under 300 lines. Callers only need `repodoctor.checks`.
+  files well under 300 lines. Callers only need `reposarthi.checks`.
 - **Decorator shape.** Each rule body returns `(evidence, path)` pairs and the
   decorator binds the fixed metadata (check id, category, severity, title,
   suggestion). The registered functions still take a `RepoSnapshot` and return
@@ -119,7 +119,7 @@ RepoDoctor is a Python CLI tool that audits a GitHub repository or local project
 
 ## Step 5 — report
 
-- **Markdown is ASCII-only.** The title uses `# RepoDoctor Report - <name>` with
+- **Markdown is ASCII-only.** The title uses `# RepoSarthi Report - <name>` with
   a plain hyphen (matching the spec text) because Windows consoles default to
   cp1252 and an em dash renders as mojibake when redirected. Report files are
   written as UTF-8 regardless.
@@ -233,7 +233,7 @@ RepoDoctor is a Python CLI tool that audits a GitHub repository or local project
   because the whole run lives inside `collect_scoped`.
 - **Stdout encoding.** If stdout cannot encode a character (legacy Windows
   code pages), unencodable characters are replaced rather than crashing.
-- **Known cosmetic quirk.** On Windows, piping `repodoctor --help` into a
+- **Known cosmetic quirk.** On Windows, piping `reposarthi --help` into a
   command that closes the pipe early (e.g. `Select-Object -First N`) makes rich
   raise on the broken pipe while printing the help panel. Normal runs, file
   redirection, and the audit report path are unaffected, so this was left alone.
@@ -247,16 +247,16 @@ RepoDoctor is a Python CLI tool that audits a GitHub repository or local project
 
 ## Step 8 — release prep
 
-- **Version stays 0.1.0** (single source: `repodoctor/__init__.py`, read by
-  hatchling). Nothing was bumped. A `--version` flag and `python -m repodoctor`
+- **Version stays 0.1.0** (single source: `reposarthi/__init__.py`, read by
+  hatchling). Nothing was bumped. A `--version` flag and `python -m reposarthi`
   (`__main__.py`) were added so the installed wheel can be smoke-tested.
-- **`pip install repodoctor` is not yet live.** The name was free on PyPI when
+- **`pip install reposarthi` is not yet live.** The name was free on PyPI when
   checked (HTTP 404 on the JSON API) but nothing has been published; the README
   documents the install command as the intended path and also gives the
   editable-install route. Publishing is left to the owner.
 - **Packaging.** `python -m build` produces the sdist and a pure-Python wheel;
   `twine check` passes on both. The sdist uses an explicit allow-list
-  (`repodoctor/`, `tests/`, `examples/`, `demo.sh`, `Makefile`, docs, license,
+  (`reposarthi/`, `tests/`, `examples/`, `demo.sh`, `Makefile`, docs, license,
   `pyproject.toml`) because this working folder also holds unrelated sibling
   files (`deskmate-lite/`, `main.py`, `tasks.py`, `test_tasks.py`) that the
   default hatchling sdist had swept in. The wheel contains only the package and
@@ -292,3 +292,60 @@ RepoDoctor is a Python CLI tool that audits a GitHub repository or local project
   Gemini and Arena rows could not be verified (docs redirected to a login page;
   web search was unavailable), and the README says so instead of presenting
   them as confirmed.
+## Step 9 — rename to RepoSarthi and review fixes
+
+- **Rename.** The product, package, CLI and environment variables are now
+  **RepoSarthi** / `reposarthi` / `REPOSARTHI_API_KEY`, `REPOSARTHI_BASE_URL`,
+  `REPOSARTHI_MODEL`, matching the GitHub repository
+  (`Yogeshsingh123-LAB/RepoSarthi`). The pass was one scripted find/replace
+  over tracked text files (`RepoDoctor`/`repodoctor`/`REPODOCTOR`) plus
+  `git mv repodoctor reposarthi`, so history is preserved. A test
+  (`tests/test_release_files.py`) fails if the old name reappears anywhere in
+  tracked text.
+- **Earlier entries were rewritten by that replace.** The step 1-8 notes above
+  now say "RepoSarthi"/`reposarthi` even though they were written when the
+  tool was called RepoDoctor. The decisions themselves are unchanged. Commits
+  `step 1` to `step 8` in git history still show the old name in their diffs.
+- **Breaking change for existing installs.** Anyone who set `REPODOCTOR_*`
+  variables must rename them; there is deliberately no fallback to the old
+  names, because the old name belongs to another project.
+- **PyPI name.** `reposarthi` returned 404 on the PyPI JSON API when checked, so
+  it appears to be free. Nothing is published yet. `pyproject.toml` now has
+  `[project.urls]` pointing at the GitHub repository.
+- **`make build` fixed.** The `dev` extra now includes `build` and `twine`
+  (previously only `pytest`), so `pip install -e ".[dev]"` followed by
+  `make build` works from a clean environment.
+- **CI.** `.github/workflows/ci.yml` runs the tests on Linux and Windows
+  (Python 3.11 and 3.12), builds the sdist and wheel with `twine check`, and
+  runs a dogfood job: `reposarthi audit . --no-llm --exclude examples
+  --min-grade B`. This workflow has **not been executed on GitHub yet**; the
+  same commands were run locally against a clean export of the committed files.
+- **Dockerfile.** Added (python:3.12-slim, installs git for URL audits, entrypoint
+  `reposarthi`). **Docker is not installed on this machine, so the image was
+  never built or run**; it is intentionally minimal and should be verified with
+  `docker build` before relying on it. It also satisfies the tool's own
+  "Dockerfile present" check.
+- **`--exclude` / `-x` (repeatable).** Paths or globs are removed during the
+  tree walk (`reposarthi/excludes.py`), so excluded files reach no check,
+  including the secret scan. A pattern matches the path itself, anything beneath
+  it, or a glob against the path or any ancestor directory (`*` also matches
+  `/`). Root-level flags (README, LICENSE, `.gitignore`, Docker, CI) are still
+  read from the real root, so `--exclude` cannot hide a missing README. The
+  stderr summary lists active exclusions so a score is never silently narrowed.
+  Determinism is preserved: the same arguments give the same score.
+- **Self-audit numbers.** With `--exclude examples` the project scores
+  100/100 (A); without it, 86/100 because of the deliberate fake `.env` and
+  `.db` in `examples/bad-repo/`. The README states both.
+- **`nested-duplicate` upgraded** (`reposarthi/nested.py`, also unblocks
+  `checks.py` which dropped to 267 lines). It keeps the original same-name
+  signal and adds a "mirrored layout" signal: a top-level directory that has
+  both a README and a manifest and shares at least 3 entries (and at least half
+  of its own entries) with the project root. That catches a copy under a
+  different name (the CredBridge case from the review) while leaving monorepo
+  siblings such as `frontend/` + `backend/` alone, which share nothing with the
+  root. Limits: a renamed copy that was heavily edited, or one with fewer than
+  three shared top-level entries, is still missed. This is a heuristic, not
+  proof.
+- **Not done.** Per the review, no live scan of CredBridge or other third-party
+  repos was run here. The `main.py`/`tasks.py`/`deskmate-lite` files in the
+  working folder remain untracked and unrelated.

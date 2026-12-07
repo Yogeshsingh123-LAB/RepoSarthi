@@ -6,9 +6,9 @@ import json
 from collections.abc import Sequence
 from datetime import datetime, timezone
 
-from repodoctor import __version__
-from repodoctor.models import Finding, RepoSnapshot, is_llm_finding
-from repodoctor.scoring import CATEGORY_WEIGHTS, ScoreResult
+from reposarthi import __version__
+from reposarthi.models import Finding, RepoSnapshot, is_llm_finding
+from reposarthi.scoring import CATEGORY_WEIGHTS, ScoreResult
 
 __all__ = [
     "STATIC_ONLY_NOTE",
@@ -55,7 +55,7 @@ def render_markdown(
 ) -> str:
     """Render the human-readable Markdown report."""
     lines: list[str] = [
-        f"# RepoDoctor Report - {_repo_name(snapshot)}",
+        f"# RepoSarthi Report - {_repo_name(snapshot)}",
         "",
         f"**Score: {score.total}/100 (Grade {score.grade})**",
         "",
@@ -106,7 +106,7 @@ def render_json(
     """Render the machine-readable report; ``generated_at`` is for tests."""
     timestamp = _utc_timestamp(generated_at)
     payload = {
-        "tool": {"name": "RepoDoctor", "version": __version__},
+        "tool": {"name": "RepoSarthi", "version": __version__},
         "timestamp": timestamp,
         "static_only": not _has_llm_findings(findings),
         "repository": {
@@ -161,7 +161,7 @@ def _repo_name(snapshot: RepoSnapshot) -> str:
 
 def _badge(total: int) -> str:
     return (
-        f"![score](https://img.shields.io/badge/repodoctor-"
+        f"![score](https://img.shields.io/badge/reposarthi-"
         f"{total}%2F100-{badge_color(total)})"
     )
 

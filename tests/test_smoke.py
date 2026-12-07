@@ -1,23 +1,23 @@
-"""Smoke tests for the RepoDoctor CLI."""
+"""Smoke tests for the RepoSarthi CLI."""
 
 from __future__ import annotations
 
 from typer.testing import CliRunner
 
-import repodoctor
-from repodoctor.cli import app
+import reposarthi
+from reposarthi.cli import app
 
 runner = CliRunner()
 
 
 def test_version_defined() -> None:
-    assert repodoctor.__version__ == "0.1.0"
+    assert reposarthi.__version__ == "0.1.0"
 
 
 def test_version_flag_prints_the_version() -> None:
     result = runner.invoke(app, ["--version"])
     assert result.exit_code == 0
-    assert result.output.strip() == "repodoctor 0.1.0"
+    assert result.output.strip() == "reposarthi 0.1.0"
 
 
 def test_help_lists_the_audit_command() -> None:

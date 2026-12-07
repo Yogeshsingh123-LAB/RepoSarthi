@@ -1,4 +1,4 @@
-"""Tests for :mod:`repodoctor.llm` using a fake HTTP transport."""
+"""Tests for :mod:`reposarthi.llm` using a fake HTTP transport."""
 
 from __future__ import annotations
 
@@ -12,8 +12,8 @@ from typing import Any
 
 import pytest
 
-from repodoctor import llm
-from repodoctor.llm import (
+from reposarthi import llm
+from reposarthi.llm import (
     DEFAULT_BASE_URL,
     DEFAULT_MODEL,
     LLMUnavailable,
@@ -44,12 +44,12 @@ class FakeTransport:
 
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    for name in ("REPODOCTOR_API_KEY", "REPODOCTOR_BASE_URL", "REPODOCTOR_MODEL"):
+    for name in ("REPOSARTHI_API_KEY", "REPOSARTHI_BASE_URL", "REPOSARTHI_MODEL"):
         monkeypatch.delenv(name, raising=False)
 
 
 def test_defaults_apply_when_only_key_is_set() -> None:
-    config = load_config({"REPODOCTOR_API_KEY": "k"})
+    config = load_config({"REPOSARTHI_API_KEY": "k"})
     assert config.api_key == "k"
     assert config.base_url == DEFAULT_BASE_URL == "https://api.openai.com/v1"
     assert config.model == DEFAULT_MODEL == "gpt-4o-mini"
@@ -59,9 +59,9 @@ def test_defaults_apply_when_only_key_is_set() -> None:
 def test_environment_overrides_and_trailing_slash_trimmed() -> None:
     config = load_config(
         {
-            "REPODOCTOR_API_KEY": "k",
-            "REPODOCTOR_BASE_URL": "http://localhost:11434/v1/",
-            "REPODOCTOR_MODEL": "llama3",
+            "REPOSARTHI_API_KEY": "k",
+            "REPOSARTHI_BASE_URL": "http://localhost:11434/v1/",
+            "REPOSARTHI_MODEL": "llama3",
         }
     )
     assert config.endpoint == "http://localhost:11434/v1/chat/completions"
@@ -70,19 +70,19 @@ def test_environment_overrides_and_trailing_slash_trimmed() -> None:
 
 @pytest.mark.parametrize("key", [None, "", "   "])
 def test_missing_key_raises(key: str | None) -> None:
-    env = {} if key is None else {"REPODOCTOR_API_KEY": key}
-    with pytest.raises(LLMUnavailable, match="REPODOCTOR_API_KEY"):
+    env = {} if key is None else {"REPOSARTHI_API_KEY": key}
+    with pytest.raises(LLMUnavailable, match="REPOSARTHI_API_KEY"):
         load_config(env)
 
 
 def test_non_http_base_url_is_rejected() -> None:
     with pytest.raises(LLMUnavailable, match="http"):
-        load_config({"REPODOCTOR_API_KEY": "k", "REPODOCTOR_BASE_URL": "file:///etc"})
+        load_config({"REPOSARTHI_API_KEY": "k", "REPOSARTHI_BASE_URL": "file:///etc"})
 
 
 def test_is_configured_reflects_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     assert is_configured() is False
-    monkeypatch.setenv("REPODOCTOR_API_KEY", "k")
+    monkeypatch.setenv("REPOSARTHI_API_KEY", "k")
     assert is_configured() is True
 
 
@@ -97,9 +97,9 @@ def test_chat_without_key_raises_and_makes_no_request(
 
 
 def test_chat_sends_openai_compatible_request(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("REPODOCTOR_API_KEY", "secret-key")
-    monkeypatch.setenv("REPODOCTOR_BASE_URL", "http://localhost:11434/v1")
-    monkeypatch.setenv("REPODOCTOR_MODEL", "llama3")
+    monkeypatch.setenv("REPOSARTHI_API_KEY", "secret-key")
+    monkeypatch.setenv("REPOSARTHI_BASE_URL", "http://localhost:11434/v1")
+    monkeypatch.setenv("REPOSARTHI_MODEL", "llama3")
     transport = FakeTransport()
     monkeypatch.setattr(llm, "_post", transport)
 
@@ -119,7 +119,7 @@ def test_chat_sends_openai_compatible_request(monkeypatch: pytest.MonkeyPatch) -
 
 
 def test_chat_uses_documented_default_parameters(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("REPODOCTOR_API_KEY", "k")
+    monkeypatch.setenv("REPOSARTHI_API_KEY", "k")
     transport = FakeTransport()
     monkeypatch.setattr(llm, "_post", transport)
     chat(MESSAGES)
@@ -130,7 +130,7 @@ def test_chat_uses_documented_default_parameters(monkeypatch: pytest.MonkeyPatch
 
 @pytest.mark.parametrize("status", [400, 401, 429, 500, 204])
 def test_non_200_raises(monkeypatch: pytest.MonkeyPatch, status: int) -> None:
-    monkeypatch.setenv("REPODOCTOR_API_KEY", "k")
+    monkeypatch.setenv("REPOSARTHI_API_KEY", "k")
     monkeypatch.setattr(llm, "_post", FakeTransport(status=status))
     with pytest.raises(LLMUnavailable, match=str(status)):
         chat(MESSAGES)
@@ -147,14 +147,14 @@ def test_non_200_raises(monkeypatch: pytest.MonkeyPatch, status: int) -> None:
     ],
 )
 def test_malformed_completion_raises(monkeypatch: pytest.MonkeyPatch, body: str) -> None:
-    monkeypatch.setenv("REPODOCTOR_API_KEY", "k")
+    monkeypatch.setenv("REPOSARTHI_API_KEY", "k")
     monkeypatch.setattr(llm, "_post", FakeTransport(body=body))
     with pytest.raises(LLMUnavailable):
         chat(MESSAGES)
 
 
 def test_network_error_is_wrapped(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("REPODOCTOR_API_KEY", "k")
+    monkeypatch.setenv("REPOSARTHI_API_KEY", "k")
 
     def refuse(*_args: Any, **_kwargs: Any) -> Any:
         raise urllib.error.URLError("connection refused")
@@ -198,9 +198,9 @@ def local_server(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     base = f"http://127.0.0.1:{server.server_port}/v1"
-    monkeypatch.setenv("REPODOCTOR_API_KEY", "local-key")
-    monkeypatch.setenv("REPODOCTOR_BASE_URL", base)
-    monkeypatch.setenv("REPODOCTOR_MODEL", "llama3")
+    monkeypatch.setenv("REPOSARTHI_API_KEY", "local-key")
+    monkeypatch.setenv("REPOSARTHI_BASE_URL", base)
+    monkeypatch.setenv("REPOSARTHI_MODEL", "llama3")
     yield base
     server.shutdown()
     server.server_close()
@@ -227,14 +227,14 @@ def test_real_urllib_reports_a_closed_port(monkeypatch: pytest.MonkeyPatch) -> N
     probe.bind(("127.0.0.1", 0))
     port = probe.getsockname()[1]
     probe.close()
-    monkeypatch.setenv("REPODOCTOR_API_KEY", "k")
-    monkeypatch.setenv("REPODOCTOR_BASE_URL", f"http://127.0.0.1:{port}/v1")
+    monkeypatch.setenv("REPOSARTHI_API_KEY", "k")
+    monkeypatch.setenv("REPOSARTHI_BASE_URL", f"http://127.0.0.1:{port}/v1")
     with pytest.raises(LLMUnavailable, match="network error"):
         chat(MESSAGES)
 
 
 def test_http_error_status_is_reported(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("REPODOCTOR_API_KEY", "k")
+    monkeypatch.setenv("REPOSARTHI_API_KEY", "k")
 
     def reject(request: Any, **_kwargs: Any) -> Any:
         raise urllib.error.HTTPError(request.full_url, 503, "down", {}, None)  # type: ignore[arg-type]

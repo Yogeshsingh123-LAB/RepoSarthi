@@ -7,7 +7,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Literal
 
-from repodoctor.models import Finding
+from reposarthi.models import Finding
 
 __all__ = [
     "CATEGORY_WEIGHTS",

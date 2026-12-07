@@ -1,4 +1,4 @@
-"""Tests for :mod:`repodoctor.collector`."""
+"""Tests for :mod:`reposarthi.collector`."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from repodoctor.collector import CollectionError, collect, collect_scoped
+from reposarthi.collector import CollectionError, collect, collect_scoped
 
 CommitFile = Callable[..., None]
 
@@ -254,3 +254,33 @@ def test_collect_scoped_clones_remote_and_cleans_up(
 def test_clone_failure_raises_collection_error(tmp_path: Path) -> None:
     with pytest.raises(CollectionError, match="git clone failed"):
         collect((tmp_path / "missing-origin").as_uri())
+
+
+def test_exclude_removes_paths_from_every_view(tmp_path: Path) -> None:
+    write(tmp_path, "app.py")
+    write(tmp_path, "examples/demo/.env", "TOKEN=x\n")
+    write(tmp_path, "examples/demo/data.db")
+    write(tmp_path, "examples/demo/main.py")
+    write(tmp_path, "notes.log")
+
+    snapshot = collect(str(tmp_path), exclude=["examples", "*.log"])
+
+    assert snapshot.all_files == [Path("app.py")]
+    assert snapshot.total_files == 1
+    assert snapshot.languages == {"Python": 1}
+    assert snapshot.source_files == [Path("app.py")]
+
+
+def test_exclude_does_not_hide_root_level_flags(tmp_path: Path) -> None:
+    write(tmp_path, "README.md")
+    write(tmp_path, "LICENSE")
+
+    snapshot = collect(str(tmp_path), exclude=["docs"])
+
+    assert snapshot.has_readme is True
+    assert snapshot.has_license is True
+
+
+def test_exclude_defaults_to_nothing(tmp_path: Path) -> None:
+    write(tmp_path, "examples/a.py")
+    assert collect(str(tmp_path)).all_files == [Path("examples/a.py")]

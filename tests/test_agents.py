@@ -1,4 +1,4 @@
-"""Tests for :mod:`repodoctor.agents` with a fake HTTP transport."""
+"""Tests for :mod:`reposarthi.agents` with a fake HTTP transport."""
 
 from __future__ import annotations
 
@@ -9,16 +9,16 @@ from typing import Any
 
 import pytest
 
-from repodoctor import llm
-from repodoctor.agents import (
+from reposarthi import llm
+from reposarthi.agents import (
     read_contents,
     review_architecture,
     review_security,
     review_tests,
     run_agents,
 )
-from repodoctor.collector import collect
-from repodoctor.models import RepoSnapshot
+from reposarthi.collector import collect
+from reposarthi.models import RepoSnapshot
 
 SECRET_VALUE = "s3cr3t" + "-value-1234"
 
@@ -62,7 +62,7 @@ def write(root: Path, name: str, text: str) -> None:
 
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    for name in ("REPODOCTOR_API_KEY", "REPODOCTOR_BASE_URL", "REPODOCTOR_MODEL"):
+    for name in ("REPOSARTHI_API_KEY", "REPOSARTHI_BASE_URL", "REPOSARTHI_MODEL"):
         monkeypatch.delenv(name, raising=False)
 
 
@@ -73,7 +73,7 @@ def snapshot(clean_project: Path) -> RepoSnapshot:
 
 @pytest.fixture
 def configured(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("REPODOCTOR_API_KEY", "key")
+    monkeypatch.setenv("REPOSARTHI_API_KEY", "key")
 
 
 def install(monkeypatch: pytest.MonkeyPatch, reply: str, status: int = 200) -> FakeTransport:

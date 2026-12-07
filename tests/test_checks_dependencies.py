@@ -1,11 +1,11 @@
-"""Tests for the dependency and secret checks in :mod:`repodoctor.checks`."""
+"""Tests for the dependency and secret checks in :mod:`reposarthi.checks`."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
 
-from repodoctor.models import Finding
+from reposarthi.models import Finding
 
 AuditProject = Callable[[Path], list[Finding]]
 

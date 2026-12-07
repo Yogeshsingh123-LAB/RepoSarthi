@@ -1,4 +1,4 @@
-"""Tests for :mod:`repodoctor.gitinfo`."""
+"""Tests for :mod:`reposarthi.gitinfo`."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from repodoctor.gitinfo import (
+from reposarthi.gitinfo import (
     CLONE_DEPTH,
     GitError,
     clone,

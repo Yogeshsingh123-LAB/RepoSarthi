@@ -9,10 +9,10 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from repodoctor import llm
-from repodoctor.agent_parse import parse_findings
-from repodoctor.models import SEVERITIES, Finding, RepoSnapshot
-from repodoctor.secrets import redact
+from reposarthi import llm
+from reposarthi.agent_parse import parse_findings
+from reposarthi.models import SEVERITIES, Finding, RepoSnapshot
+from reposarthi.secrets import redact
 
 __all__ = [
     "MAX_LLM_FINDINGS",

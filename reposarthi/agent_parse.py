@@ -7,7 +7,7 @@ import re
 from collections.abc import Collection
 from typing import Any
 
-from repodoctor.models import LLM_CHECK_PREFIX, SEVERITIES, Finding, Severity
+from reposarthi.models import LLM_CHECK_PREFIX, SEVERITIES, Finding, Severity
 
 __all__ = ["parse_findings", "slugify", "strip_fences"]
 

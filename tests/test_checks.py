@@ -1,4 +1,4 @@
-"""Tests for :mod:`repodoctor.checks` (registry, docs, hygiene, tests, CI)."""
+"""Tests for :mod:`reposarthi.checks` (registry, docs, hygiene, tests, CI)."""
 
 from __future__ import annotations
 
@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from repodoctor.checks import registered_checks
-from repodoctor.models import Finding
+from reposarthi.checks import registered_checks
+from reposarthi.models import Finding
 
 AuditProject = Callable[[Path], list[Finding]]
 
@@ -224,3 +224,20 @@ def test_docker_missing_triggers(audit: AuditProject, clean_project: Path) -> No
     (clean_project / "Dockerfile").unlink()
     findings = audit(clean_project)
     assert _severity(findings, "docker-missing") == "minor"
+
+
+def test_nested_duplicate_check_catches_a_renamed_copy(
+    audit: AuditProject, clean_project: Path
+) -> None:
+    # CredBridge shape: the inner copy's folder name differs from the repo folder name.
+    write(clean_project, "requirements.txt", "requests==2.31.0\n")
+    write(clean_project, "main.py")
+    write(clean_project, "src/app.py")
+    for name in ("README.md", "requirements.txt", "main.py", "src/app.py"):
+        write(clean_project, f"credbridge/{name}", "x\n")
+
+    findings = [f for f in audit(clean_project) if f.check_id == "nested-duplicate"]
+
+    assert len(findings) == 1
+    assert findings[0].severity == "major"
+    assert findings[0].path == "credbridge"

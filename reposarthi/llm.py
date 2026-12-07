@@ -3,9 +3,9 @@
 Configuration comes from the environment, so the same code talks to OpenAI,
 Groq, Gemini's OpenAI-compatible endpoint, Arena, or a local Ollama server:
 
-* ``REPODOCTOR_API_KEY``  - required
-* ``REPODOCTOR_BASE_URL`` - default ``https://api.openai.com/v1``
-* ``REPODOCTOR_MODEL``    - default ``gpt-4o-mini``
+* ``REPOSARTHI_API_KEY``  - required
+* ``REPOSARTHI_BASE_URL`` - default ``https://api.openai.com/v1``
+* ``REPOSARTHI_MODEL``    - default ``gpt-4o-mini``
 """
 
 from __future__ import annotations
@@ -31,9 +31,9 @@ DEFAULT_BASE_URL = "https://api.openai.com/v1"
 DEFAULT_MODEL = "gpt-4o-mini"
 REQUEST_TIMEOUT_SECONDS = 120
 
-ENV_KEY_VAR = "REPODOCTOR_API_KEY"
-ENV_BASE_URL = "REPODOCTOR_BASE_URL"
-ENV_MODEL = "REPODOCTOR_MODEL"
+ENV_KEY_VAR = "REPOSARTHI_API_KEY"
+ENV_BASE_URL = "REPOSARTHI_BASE_URL"
+ENV_MODEL = "REPOSARTHI_MODEL"
 
 Message = Mapping[str, str]
 
@@ -103,7 +103,7 @@ def chat(
         "Authorization": f"Bearer {config.api_key}",
         "Content-Type": "application/json",
         "Accept": "application/json",
-        "User-Agent": "repodoctor",
+        "User-Agent": "reposarthi",
     }
     status, body = _post(
         config.endpoint, headers, json.dumps(payload).encode("utf-8")

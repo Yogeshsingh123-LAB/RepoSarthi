@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "repodoctor"
+name = "reposarthi"
 dynamic = ["version"]
 description = "Audit a GitHub repository or local project for production readiness and get a scored report."
 readme = "README.md"
@@ -27,21 +27,28 @@ dependencies = [
     "rich>=13.0",
 ]
 
+[project.urls]
+Homepage = "https://github.com/Yogeshsingh123-LAB/RepoSarthi"
+Source = "https://github.com/Yogeshsingh123-LAB/RepoSarthi"
+Issues = "https://github.com/Yogeshsingh123-LAB/RepoSarthi/issues"
+
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0",
+    "build>=1.0",
+    "twine>=5.0",
 ]
 
 [project.scripts]
-repodoctor = "repodoctor.cli:main"
+reposarthi = "reposarthi.cli:main"
 
 [tool.hatch.version]
-path = "repodoctor/__init__.py"
+path = "reposarthi/__init__.py"
 
 [tool.hatch.build.targets.sdist]
 # Explicit allow-list: this checkout may hold unrelated sibling files.
 include = [
-    "/repodoctor",
+    "/reposarthi",
     "/tests",
     "/examples",
     "/demo.sh",
@@ -53,7 +60,7 @@ include = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["repodoctor"]
+packages = ["reposarthi"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

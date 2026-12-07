@@ -1,4 +1,4 @@
-"""Tests for :mod:`repodoctor.secrets`.
+"""Tests for :mod:`reposarthi.secrets`.
 
 Credential-shaped strings are assembled at runtime so this repository never
 contains a real-looking secret of its own while still exercising every pattern.
@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from repodoctor.secrets import MAX_SCAN_BYTES, SECRET_PATTERNS, scan_file, scan_tree
+from reposarthi.secrets import MAX_SCAN_BYTES, SECRET_PATTERNS, scan_file, scan_tree
 
 AWS_KEY = "AKIA" + "IOSFODNN7EXAMPLE"
 PRIVATE_KEY = "-----BEGIN " + "RSA PRIVATE KEY-----"

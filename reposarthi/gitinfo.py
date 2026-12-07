@@ -8,7 +8,7 @@ import subprocess
 from collections.abc import Sequence
 from pathlib import Path
 
-from repodoctor.models import GitStats, empty_git_stats
+from reposarthi.models import GitStats, empty_git_stats
 
 __all__ = [
     "CLONE_DEPTH",

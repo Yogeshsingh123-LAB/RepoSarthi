@@ -10,14 +10,15 @@ from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
 
-from repodoctor.gitinfo import (
+from reposarthi.excludes import is_excluded, normalize_patterns
+from reposarthi.gitinfo import (
     GitError,
     clone,
     git_stats,
     is_remote_source,
     repository_name,
 )
-from repodoctor.models import RepoSnapshot
+from reposarthi.models import RepoSnapshot
 
 __all__ = [
     "CollectionError",
@@ -78,12 +79,13 @@ class CollectionError(RuntimeError):
     """Raised when the audit target cannot be read or cloned."""
 
 
-def collect(source: str) -> RepoSnapshot:
+def collect(source: str, exclude: Sequence[str] = ()) -> RepoSnapshot:
     """Collect facts about a remote repository or a local project folder.
 
     Remote sources are cloned into a fresh temporary directory; local folders
     are read in place and never written to. Callers that clone should prefer
     :func:`collect_scoped`, which removes the temporary directory afterwards.
+    ``exclude`` lists project-relative paths or globs to leave out of the audit.
     """
     target = source.strip()
     if not target:
@@ -91,7 +93,7 @@ def collect(source: str) -> RepoSnapshot:
 
     temp_dir: Path | None = None
     if is_remote_source(target):
-        temp_dir = Path(tempfile.mkdtemp(prefix="repodoctor-clone-"))
+        temp_dir = Path(tempfile.mkdtemp(prefix="reposarthi-clone-"))
         destination = temp_dir / repository_name(target)
         try:
             clone(target, destination)
@@ -105,7 +107,7 @@ def collect(source: str) -> RepoSnapshot:
             raise CollectionError(f"local project folder not found: {root}")
         root = root.resolve()
 
-    files = _walk_files(root)
+    files = _walk_files(root, normalize_patterns(exclude))
     test_files = [path for path in files if _is_test_file(path)]
     test_file_set = set(test_files)
     source_files = [
@@ -131,9 +133,9 @@ def collect(source: str) -> RepoSnapshot:
 
 
 @contextmanager
-def collect_scoped(source: str) -> Iterator[RepoSnapshot]:
+def collect_scoped(source: str, exclude: Sequence[str] = ()) -> Iterator[RepoSnapshot]:
     """Collect ``source`` and remove any temporary clone when the block exits."""
-    snapshot = collect(source)
+    snapshot = collect(source, exclude)
     try:
         yield snapshot
     finally:
@@ -161,14 +163,25 @@ def _remove_tree(path: Path) -> None:
         pass
 
 
-def _walk_files(root: Path) -> list[Path]:
-    """Return relative file paths in deterministic, parents-first order."""
+def _walk_files(root: Path, exclude: Sequence[str] = ()) -> list[Path]:
+    """Return relative file paths in deterministic, parents-first order.
+
+    Directories and files matching ``exclude`` (see :mod:`reposarthi.excludes`)
+    are skipped, so no check ever sees them.
+    """
     collected: list[Path] = []
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = sorted(name for name in dirnames if name not in SKIP_DIRS)
         base = Path(dirpath)
+        kept: list[str] = []
+        for name in sorted(dirnames):
+            relative = (base / name).relative_to(root).as_posix()
+            if name not in SKIP_DIRS and not is_excluded(relative, exclude):
+                kept.append(name)
+        dirnames[:] = kept
         for name in sorted(filenames):
-            collected.append((base / name).relative_to(root))
+            path = (base / name).relative_to(root)
+            if not is_excluded(path.as_posix(), exclude):
+                collected.append(path)
     return collected
 
 

@@ -1,4 +1,4 @@
-"""Tests for file planning and synthesis in ``repodoctor.agents``."""
+"""Tests for file planning and synthesis in ``reposarthi.agents``."""
 
 from __future__ import annotations
 
@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from repodoctor.agents import MAX_LLM_FINDINGS, plan_files, synthesise
-from repodoctor.collector import collect
-from repodoctor.models import Finding, RepoSnapshot, Severity
+from reposarthi.agents import MAX_LLM_FINDINGS, plan_files, synthesise
+from reposarthi.collector import collect
+from reposarthi.models import Finding, RepoSnapshot, Severity
 
 
 def write(root: Path, name: str, text: str) -> None:

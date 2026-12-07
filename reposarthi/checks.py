@@ -1,7 +1,7 @@
-"""The RepoDoctor check catalogue: rules for production readiness.
+"""The RepoSarthi check catalogue: rules for production readiness.
 
-The registry itself lives in :mod:`repodoctor.check_registry` and is re-exported
-here so callers only need ``repodoctor.checks``.
+The registry itself lives in :mod:`reposarthi.check_registry` and is re-exported
+here so callers only need ``reposarthi.checks``.
 """
 
 from __future__ import annotations
@@ -9,15 +9,16 @@ from __future__ import annotations
 from collections.abc import Sequence
 from pathlib import Path
 
-from repodoctor.check_registry import (
+from reposarthi.check_registry import (
     Evidence,
     RegisteredCheck,
     check,
     registered_checks,
     run_all_checks,
 )
-from repodoctor.models import RepoSnapshot
-from repodoctor.secrets import scan_tree
+from reposarthi.models import RepoSnapshot
+from reposarthi.nested import find_nested_duplicates
+from reposarthi.secrets import scan_tree
 
 __all__ = ["RegisteredCheck", "check", "registered_checks", "run_all_checks"]
 
@@ -28,17 +29,6 @@ MAX_LISTED_PATHS = 5
 SCRATCH_DIR_NAMES: frozenset[str] = frozenset({"scratch", "tmp", "temp"})
 DATABASE_SUFFIXES: tuple[str, ...] = (".db", ".sqlite", ".sqlite3")
 _VERSION_SPECIFIERS: tuple[str, ...] = ("==", ">=", "<=", "~=")
-_PROJECT_MARKERS: frozenset[str] = frozenset(
-    {
-        "requirements.txt",
-        "pyproject.toml",
-        "setup.py",
-        "package.json",
-        "go.mod",
-        "cargo.toml",
-        "pom.xml",
-    }
-)
 
 
 def _format_paths(paths: Sequence[str]) -> str:
@@ -143,11 +133,15 @@ def _scratch_committed(snapshot: RepoSnapshot) -> list[Evidence]:
     "Remove the duplicated copy; it inflates the repository and confuses tooling.",
 )
 def _nested_duplicate(snapshot: RepoSnapshot) -> list[Evidence]:
-    duplicates = [path.as_posix() for path in _nested_duplicate_dirs(snapshot)]
+    duplicates = [
+        path.as_posix()
+        for path in find_nested_duplicates(snapshot.root.name, snapshot.all_files)
+    ]
     if not duplicates:
         return []
     text = (
-        "Subdirectory matching the project folder name with a project marker: "
+        "Directory that duplicates the project (same name, or mirrors its layout "
+        "with its own README and manifest): "
         f"{_format_paths(duplicates)}"
     )
     return [(text, duplicates[0])]
@@ -264,21 +258,6 @@ def _root_readme(root: Path) -> Path | None:
         if entry.is_file() and (name == "readme" or name.startswith("readme.")):
             return entry
     return None
-
-
-def _nested_duplicate_dirs(snapshot: RepoSnapshot) -> list[Path]:
-    project_name = snapshot.root.name.lower()
-    if not project_name:
-        return []
-    found: set[Path] = set()
-    for relative in snapshot.all_files:
-        parts = relative.parts
-        if len(parts) < 2 or parts[-2].lower() != project_name:
-            continue
-        name = parts[-1].lower()
-        if name.startswith("readme") or name in _PROJECT_MARKERS:
-            found.add(Path(*parts[:-1]))
-    return sorted(found, key=lambda path: path.as_posix())
 
 
 def _is_unpinned(line: str) -> bool:

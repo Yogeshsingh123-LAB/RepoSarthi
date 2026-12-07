@@ -1,4 +1,4 @@
-"""Shared pytest fixtures for the RepoDoctor test suite."""
+"""Shared pytest fixtures for the RepoSarthi test suite."""
 
 from __future__ import annotations
 
@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from repodoctor.checks import run_all_checks
-from repodoctor.collector import collect
-from repodoctor.models import Finding
+from reposarthi.checks import run_all_checks
+from reposarthi.collector import collect
+from reposarthi.models import Finding
 
 GIT_AVAILABLE = shutil.which("git") is not None
 

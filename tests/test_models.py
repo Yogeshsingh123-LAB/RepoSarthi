@@ -1,4 +1,4 @@
-"""Tests for :mod:`repodoctor.models`."""
+"""Tests for :mod:`reposarthi.models`."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from repodoctor.models import (
+from reposarthi.models import (
     SEVERITIES,
     Finding,
     RepoSnapshot,

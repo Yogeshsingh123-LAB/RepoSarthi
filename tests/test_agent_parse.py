@@ -1,4 +1,4 @@
-"""Tests for :mod:`repodoctor.agent_parse`."""
+"""Tests for :mod:`reposarthi.agent_parse`."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from repodoctor.agent_parse import parse_findings, slugify, strip_fences
+from reposarthi.agent_parse import parse_findings, slugify, strip_fences
 
 KNOWN = {"app.py", "pkg/util.py"}
 

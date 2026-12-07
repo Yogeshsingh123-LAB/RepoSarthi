@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from repodoctor.cli import app
+from reposarthi.cli import app
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 BAD_REPO = REPO_ROOT / "examples" / "bad-repo"
@@ -25,7 +25,7 @@ pytestmark = pytest.mark.skipif(
 
 @pytest.fixture(autouse=True)
 def no_api_key(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("REPODOCTOR_API_KEY", raising=False)
+    monkeypatch.delenv("REPOSARTHI_API_KEY", raising=False)
 
 
 def test_bad_repo_has_exactly_the_documented_flaws() -> None:
@@ -79,13 +79,13 @@ def test_auditing_the_example_does_not_modify_it() -> None:
 
 def test_python_dash_m_entry_point_works() -> None:
     result = subprocess.run(
-        [sys.executable, "-m", "repodoctor", "--version"],
+        [sys.executable, "-m", "reposarthi", "--version"],
         capture_output=True,
         text=True,
         check=True,
         cwd=REPO_ROOT,
     )
-    assert result.stdout.strip() == "repodoctor 0.1.0"
+    assert result.stdout.strip() == "reposarthi 0.1.0"
 
 
 def test_demo_script_is_lf_and_has_a_shebang() -> None:
@@ -133,12 +133,12 @@ def test_demo_script_prints_the_report() -> None:
         text=True,
         encoding="utf-8",
         cwd=REPO_ROOT,
-        env={**os.environ, "REPODOCTOR_API_KEY": ""},
+        env={**os.environ, "REPOSARTHI_API_KEY": ""},
         check=False,
     )
 
     assert result.returncode == 0, result.stderr
-    assert "# RepoDoctor Report - bad-repo" in result.stdout
+    assert "# RepoSarthi Report - bad-repo" in result.stdout
     assert "**Score: 62/100 (Grade C)**" in result.stdout
     assert "Static-only mode" in result.stdout
 

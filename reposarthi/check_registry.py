@@ -1,11 +1,11 @@
-"""Registry and runner for the RepoDoctor check catalogue."""
+"""Registry and runner for the RepoSarthi check catalogue."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from repodoctor.models import Finding, RepoSnapshot, Severity
+from reposarthi.models import Finding, RepoSnapshot, Severity
 
 __all__ = [
     "CheckBody",
@@ -82,7 +82,7 @@ def run_all_checks(snapshot: RepoSnapshot) -> list[Finding]:
                     title=f"Check failed to run: {entry.check_id}",
                     evidence=f"{type(exc).__name__}: {exc}"[:200],
                     path=None,
-                    suggestion="RepoDoctor bug: this rule's result is missing from the report.",
+                    suggestion="RepoSarthi bug: this rule's result is missing from the report.",
                 )
             )
     return findings

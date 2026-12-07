@@ -1,11 +1,11 @@
-"""Tests for :mod:`repodoctor.scoring`."""
+"""Tests for :mod:`reposarthi.scoring`."""
 
 from __future__ import annotations
 
 import pytest
 
-from repodoctor.models import Finding, Severity
-from repodoctor.scoring import (
+from reposarthi.models import Finding, Severity
+from reposarthi.scoring import (
     CATEGORY_WEIGHTS,
     DEDUCTION_FRACTIONS,
     ScoreResult,

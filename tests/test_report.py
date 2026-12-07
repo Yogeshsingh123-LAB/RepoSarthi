@@ -1,4 +1,4 @@
-"""Tests for :mod:`repodoctor.report`."""
+"""Tests for :mod:`reposarthi.report`."""
 
 from __future__ import annotations
 
@@ -8,16 +8,16 @@ from pathlib import Path
 
 import pytest
 
-import repodoctor
-from repodoctor.collector import collect
-from repodoctor.models import Finding, RepoSnapshot, Severity
-from repodoctor.report import (
+import reposarthi
+from reposarthi.collector import collect
+from reposarthi.models import Finding, RepoSnapshot, Severity
+from reposarthi.report import (
     STATIC_ONLY_NOTE,
     badge_color,
     render_json,
     render_markdown,
 )
-from repodoctor.scoring import score
+from reposarthi.scoring import score
 
 
 def make_finding(
@@ -76,14 +76,14 @@ def snapshot(clean_project: Path) -> RepoSnapshot:
 
 def test_title_names_the_repository(snapshot: RepoSnapshot) -> None:
     markdown = render_markdown(snapshot, [], score([]))
-    assert markdown.startswith("# RepoDoctor Report - demo\n")
+    assert markdown.startswith("# RepoSarthi Report - demo\n")
 
 
 def test_score_line_and_badge(snapshot: RepoSnapshot) -> None:
     markdown = render_markdown(snapshot, [], score([]))
     assert "**Score: 100/100 (Grade A)**" in markdown
     assert (
-        "![score](https://img.shields.io/badge/repodoctor-100%2F100-brightgreen)"
+        "![score](https://img.shields.io/badge/reposarthi-100%2F100-brightgreen)"
         in markdown
     )
 
@@ -211,7 +211,7 @@ def test_json_parses_and_contains_expected_sections(snapshot: RepoSnapshot) -> N
         )
     )
 
-    assert payload["tool"] == {"name": "RepoDoctor", "version": repodoctor.__version__}
+    assert payload["tool"] == {"name": "RepoSarthi", "version": reposarthi.__version__}
     assert payload["timestamp"] == "2024-05-01T12:30:00Z"
     assert payload["static_only"] is True
 

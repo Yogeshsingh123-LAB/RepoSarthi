@@ -1,11 +1,11 @@
-# RepoDoctor
+# RepoSarthi
 
 Audit a GitHub repository or local project folder for production readiness and
 get a scored report.
 
-![score](https://img.shields.io/badge/repodoctor-82%2F100-green)
+![score](https://img.shields.io/badge/reposarthi-100%2F100-brightgreen)
 
-RepoDoctor runs a set of deterministic static checks (documentation, tests,
+RepoSarthi runs a set of deterministic static checks (documentation, tests,
 CI/CD, hygiene, dependencies, committed secrets), turns the findings into a
 0-100 score with a letter grade, and prints a Markdown or JSON report. It can
 also ask an LLM for extra Security, Tests, and Architecture observations, but
@@ -23,7 +23,7 @@ that part is optional and never changes the score.
 ## Install
 
 ```bash
-pip install repodoctor
+pip install reposarthi
 ```
 
 Requires Python 3.11+ and `git` on your `PATH` (only needed for GitHub URLs and
@@ -33,7 +33,7 @@ To work from a checkout instead:
 
 ```bash
 git clone <this repository>
-cd repodoctor
+cd reposarthi
 pip install -e ".[dev]"
 ```
 
@@ -41,16 +41,16 @@ pip install -e ".[dev]"
 
 ```bash
 # A GitHub repository (shallow clone into a temp directory, cleaned up afterwards)
-repodoctor audit https://github.com/owner/repo
+reposarthi audit https://github.com/owner/repo
 
 # A local project folder (read in place, never written to)
-repodoctor audit ./path/to/project
+reposarthi audit ./path/to/project
 
 # JSON to a file, static checks only
-repodoctor audit ./path/to/project --format json --out report.json --no-llm
+reposarthi audit ./path/to/project --format json --out report.json --no-llm
 
 # Use it as a CI gate: exit code 1 if the grade is below C
-repodoctor audit . --no-llm --min-grade C
+reposarthi audit . --no-llm --min-grade C
 ```
 
 | Option | Meaning |
@@ -59,10 +59,11 @@ repodoctor audit . --no-llm --min-grade C
 | `--out PATH` | Write the report to a file instead of stdout. Refused if the path is inside the audited project. |
 | `--no-llm` | Force static-only mode, even if an API key is set. |
 | `--min-grade A-F` | Exit with code 1 when the grade is below this letter. |
+| `--exclude PATH`, `-x PATH` | Leave a path or glob out of the audit (repeatable), e.g. `-x examples -x "*.log"`. |
 | `--version` | Print the version. |
 
 The report goes to stdout and a one-line progress summary goes to stderr, so
-`repodoctor audit . > report.md` stays clean.
+`reposarthi audit . > report.md` stays clean.
 
 | Exit code | Meaning |
 | --- | --- |
@@ -81,30 +82,30 @@ The report goes to stdout and a one-line progress summary goes to stderr, so
 
 ## Example report
 
-This is the real output of `repodoctor audit . --no-llm` on this repository
-(from a clean export of the committed files):
+RepoSarthi audits itself in CI. This is the real output of
+`reposarthi audit . --no-llm --exclude examples` on a clean checkout of this
+repository:
 
 ```markdown
-# RepoDoctor Report - repodoctor
+# RepoSarthi Report - reposarthi
 
-**Score: 82/100 (Grade B)**
+**Score: 100/100 (Grade A)**
 
 ## Categories
 
 | Category | Score | Max |
 | --- | --- | --- |
 | Tests | 25 | 25 |
-| Security | 15 | 25 |
+| Security | 25 | 25 |
 | Docs | 15 | 15 |
-| CICD | 10.8 | 15 |
-| Hygiene | 6 | 10 |
+| CICD | 15 | 15 |
+| Hygiene | 10 | 10 |
 | Dependencies | 10 | 10 |
 ```
 
-The Security and Hygiene deductions are the fake `.env` and the `.db` file inside
-`examples/bad-repo/`, which exist on purpose so the demo has something to find.
-The CICD deduction is real: this project does not ship a CI workflow or a
-Dockerfile yet.
+Without `--exclude examples` the same audit scores 86/100: it finds the fake
+`.env` and the `.db` file inside `examples/bad-repo/`, which are committed on
+purpose so the demo has something to catch.
 
 ## Scoring methodology
 
@@ -147,18 +148,18 @@ that are not in the table above are reported but not scored.
 
 ## Optional LLM review
 
-RepoDoctor talks to any OpenAI-compatible chat API using only the Python
+RepoSarthi talks to any OpenAI-compatible chat API using only the Python
 standard library. Configure it with environment variables:
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `REPODOCTOR_API_KEY` | none (LLM review is off) | API key. Must be non-empty to enable LLM review. |
-| `REPODOCTOR_BASE_URL` | `https://api.openai.com/v1` | Base URL of the API. |
-| `REPODOCTOR_MODEL` | `gpt-4o-mini` | Model name. |
+| `REPOSARTHI_API_KEY` | none (LLM review is off) | API key. Must be non-empty to enable LLM review. |
+| `REPOSARTHI_BASE_URL` | `https://api.openai.com/v1` | Base URL of the API. |
+| `REPOSARTHI_MODEL` | `gpt-4o-mini` | Model name. |
 
 Provider settings:
 
-| Provider | `REPODOCTOR_BASE_URL` | `REPODOCTOR_API_KEY` | Example `REPODOCTOR_MODEL` |
+| Provider | `REPOSARTHI_BASE_URL` | `REPOSARTHI_API_KEY` | Example `REPOSARTHI_MODEL` |
 | --- | --- | --- | --- |
 | OpenAI (default) | `https://api.openai.com/v1` | your OpenAI key | `gpt-4o-mini` |
 | Groq | `https://api.groq.com/openai/v1` | your Groq key | `llama-3.3-70b-versatile` |
@@ -172,10 +173,10 @@ Arena row were not re-checked against the providers when this README was
 written, so confirm them with the provider's documentation if a request fails.
 
 ```bash
-export REPODOCTOR_API_KEY=...
-export REPODOCTOR_BASE_URL=https://api.groq.com/openai/v1
-export REPODOCTOR_MODEL=llama-3.3-70b-versatile
-repodoctor audit https://github.com/owner/repo
+export REPOSARTHI_API_KEY=...
+export REPOSARTHI_BASE_URL=https://api.groq.com/openai/v1
+export REPOSARTHI_MODEL=llama-3.3-70b-versatile
+reposarthi audit https://github.com/owner/repo
 ```
 
 What gets sent: up to about 60,000 characters of source files and manifests
@@ -190,6 +191,19 @@ unreachable or returns an error, the audit still completes in static-only mode.
 make test     # run the test suite
 make build    # build the sdist and wheel into dist/
 make demo     # audit examples/bad-repo and print the report
+```
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push and pull request: the test suite on
+Linux and Windows (Python 3.11 and 3.12), a package build with `twine check`, and
+a self-audit that fails the build if RepoSarthi's own grade drops below B.
+
+A `Dockerfile` is included for running the tool without installing Python:
+
+```bash
+docker build -t reposarthi .
+docker run --rm -v "$PWD:/project:ro" reposarthi audit /project --no-llm
 ```
 
 ## Roadmap

@@ -1,4 +1,4 @@
-"""Command-line interface for RepoDoctor."""
+"""Command-line interface for RepoSarthi."""
 
 from __future__ import annotations
 
@@ -11,13 +11,14 @@ import typer
 from rich.console import Console
 from rich.markup import escape
 
-from repodoctor import __version__, llm
-from repodoctor.agents import run_agents, synthesise
-from repodoctor.checks import run_all_checks
-from repodoctor.collector import CollectionError, collect_scoped
-from repodoctor.models import Finding, RepoSnapshot
-from repodoctor.report import render_json, render_markdown
-from repodoctor.scoring import ScoreResult, score
+from reposarthi import __version__, llm
+from reposarthi.agents import run_agents, synthesise
+from reposarthi.checks import run_all_checks
+from reposarthi.collector import CollectionError, collect_scoped
+from reposarthi.excludes import normalize_patterns
+from reposarthi.models import Finding, RepoSnapshot
+from reposarthi.report import render_json, render_markdown
+from reposarthi.scoring import ScoreResult, score
 
 __all__ = ["GRADE_ORDER", "OutputFormat", "app", "main"]
 
@@ -28,7 +29,7 @@ EXIT_GATE_FAILED = 1
 EXIT_USAGE_OR_INPUT = 2
 
 app = typer.Typer(
-    name="repodoctor",
+    name="reposarthi",
     help="Audit a GitHub repository or local project for production readiness.",
     no_args_is_help=True,
 )
@@ -44,7 +45,7 @@ class OutputFormat(StrEnum):
 def _show_version(value: bool) -> None:
     """Print the version and exit when ``--version`` is given."""
     if value:
-        typer.echo(f"repodoctor {__version__}")
+        typer.echo(f"reposarthi {__version__}")
         raise typer.Exit()
 
 
@@ -60,7 +61,7 @@ def _root(
         ),
     ] = False,
 ) -> None:
-    """RepoDoctor command group."""
+    """RepoSarthi command group."""
 
 
 def _validate_grade(value: str | None) -> str | None:
@@ -97,11 +98,19 @@ def audit(
             help="Exit with code 1 when the grade is below this letter (A-F).",
         ),
     ] = None,
+    exclude: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--exclude",
+            "-x",
+            help="Leave a path or glob out of the audit (repeatable), e.g. -x examples.",
+        ),
+    ] = None,
 ) -> None:
     """Audit SOURCE and print a scored production-readiness report."""
     console = Console(stderr=True)
     try:
-        with collect_scoped(source) as snapshot:
+        with collect_scoped(source, exclude or ()) as snapshot:
             static = run_all_checks(snapshot)
             extra, mode = _llm_stage(snapshot, no_llm)
             result = score(static)  # static findings only: the score stays deterministic
@@ -112,9 +121,11 @@ def audit(
     except CollectionError as exc:
         _fail(console, str(exc))
 
+    skipped = f" | excluded: {', '.join(normalize_patterns(exclude))}" if exclude else ""
     console.print(
         f"{escape(name)}: {len(static)} static finding(s), {len(extra)} LLM "
-        f"finding(s) | score {result.total}/100 (Grade {result.grade}) | {mode}",
+        f"finding(s) | score {result.total}/100 (Grade {result.grade}) | {mode}"
+        f"{escape(skipped)}",
         soft_wrap=True,
         highlight=False,
     )
@@ -134,7 +145,7 @@ def _llm_stage(snapshot: RepoSnapshot, no_llm: bool) -> tuple[list[Finding], str
     if no_llm:
         return [], "static-only (--no-llm)"
     if not llm.is_configured():
-        return [], "static-only (REPODOCTOR_API_KEY not set)"
+        return [], "static-only (REPOSARTHI_API_KEY not set)"
     found = run_agents(snapshot)
     return found, "LLM review enabled"
 
