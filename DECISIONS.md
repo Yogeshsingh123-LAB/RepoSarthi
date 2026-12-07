@@ -117,5 +117,37 @@ RepoDoctor is a Python CLI tool that audits a GitHub repository or local project
   returns a frozen `ScoreResult`; repeated calls with equal findings are equal
   by value.
 
+## Step 5 — report
+
+- **Markdown is ASCII-only.** The title uses `# RepoDoctor Report - <name>` with
+  a plain hyphen (matching the spec text) because Windows consoles default to
+  cp1252 and an em dash renders as mojibake when redirected. Report files are
+  written as UTF-8 regardless.
+- **Finding line shape.** `- **[severity] title** - evidence (path) ->
+  Suggestion: ...`. The parenthesised path is omitted when a finding has no
+  path, so the line always parses the same way. No trailing period is added.
+- **Grouping and ordering.** Findings are grouped by category in scoring-weight
+  order (Tests, Security, Docs, CICD, Hygiene, Dependencies); categories with no
+  findings are skipped; unknown categories such as `Internal` are appended
+  alphabetically so nothing is dropped. Within a group, findings sort
+  critical → major → minor → info, then by category weight, check id, path, and
+  title, which makes output byte-stable.
+- **Top fixes tie-break.** `Top fixes` takes the five best findings by severity;
+  equal severities are ordered by category weight (so a Security critical is
+  listed before a Docs critical). With no findings the section says
+  "No fixes required."
+- **Static-only detection.** A finding counts as LLM-assisted when its category
+  is `LLM` (case-insensitive) or its check id starts with `llm.`. With none
+  present, the footer carries the "Static-only mode" note and JSON sets
+  `static_only: true`; the future `llm` module must use that convention.
+- **JSON timestamp.** `render_json` accepts an optional keyword-only
+  `generated_at` for deterministic tests; production calls default to the
+  current UTC time. Timestamps are formatted `YYYY-MM-DDTHH:MM:SSZ`, and a naive
+  datetime is treated as UTC. Keys are sorted and the output is UTF-8, so the
+  same inputs plus the same timestamp produce identical bytes.
+- **Badge colours** are exposed as `badge_color(total)` and tested at every
+  boundary (85/70/55/40).
+
+
 
 
