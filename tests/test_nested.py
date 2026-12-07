@@ -87,3 +87,47 @@ def test_results_are_sorted_and_deterministic() -> None:
 def test_empty_inputs() -> None:
     assert find_nested_duplicates("", []) == []
     assert find_nested_duplicates("x", paths("a.py")) == []
+
+
+# The shape found in the real gig-Credit-Bridge-AA repository: the project lives at the
+# root *and* again under credbridge/, with manifests one level down (backend/, frontend/).
+CREDBRIDGE_ROOT = [
+    "README.md", ".gitignore", "docker-compose.yml", "run.bat", "run copy.bat",
+    "backend/requirements.txt", "backend/app/main.py",
+    "frontend/package.json", "frontend/src/App.tsx",
+    "database/schema.sql", "docs/guide.md",
+]
+CREDBRIDGE_COPY = [
+    "credbridge/README.md", "credbridge/.gitignore", "credbridge/docker-compose.yml",
+    "credbridge/run.bat", "credbridge/Brain.md", "credbridge/.env.example",
+    "credbridge/backend/requirements.txt", "credbridge/backend/app/main.py",
+    "credbridge/frontend/package.json", "credbridge/frontend/src/App.tsx",
+    "credbridge/database/schema.sql", "credbridge/docs/guide.md",
+    "credbridge/intelligence/requirements.txt",
+]
+
+
+def test_renamed_copy_with_manifests_in_subfolders_is_flagged() -> None:
+    files = paths(*CREDBRIDGE_ROOT, *CREDBRIDGE_COPY)
+    assert find_nested_duplicates("gig-credit-bridge-aa", files) == [Path("credbridge")]
+
+
+def test_the_same_monorepo_without_the_copy_is_clean() -> None:
+    assert find_nested_duplicates("gig-credit-bridge-aa", paths(*CREDBRIDGE_ROOT)) == []
+
+
+def test_manifest_deeper_than_two_levels_does_not_count() -> None:
+    files = paths(
+        *ROOT_FILES,
+        "copy/README.md", "copy/main.py", "copy/src/app.py", "copy/docs/guide.md",
+        "copy/deep/er/requirements.txt",
+    )
+    assert find_nested_duplicates("other", files) == []
+
+
+def test_subfolder_manifest_alone_is_not_enough_without_overlap() -> None:
+    files = paths(
+        "README.md", "main.py",
+        "tools/README.md", "tools/cli/package.json", "tools/cli/index.js",
+    )
+    assert find_nested_duplicates("proj", files) == []

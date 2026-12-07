@@ -146,6 +146,18 @@ RepoSarthi audits itself in CI. The real result of
 (Grade A)**. Without `--exclude examples` it scores 86/100, because it then
 finds the deliberate fake `.env` and `.db` inside the demo project.
 
+### A real-world check: the nested-copy heuristic
+
+`gig-Credit-Bridge-AA` (a separate project) contains the whole application twice:
+once at the root and again under `credbridge/`. The first version of the
+`nested-duplicate` check only looked for a copy with the *same name* as the repo,
+so it missed this one: the audit before and after the first heuristic change was
+identical (65/100). Running it on the real repository showed why: the copy keeps
+its manifests in subfolders (`credbridge/backend/requirements.txt`), not directly
+inside `credbridge/`. After fixing that, the check reports the copy and the score
+drops to 63/100. Monorepos with sibling packages (`frontend/` and `backend/`) are not
+flagged; this was confirmed on this repository and on VidyutFlow.
+
 A short summary goes to **stderr** so stdout stays a clean report:
 
 ```text

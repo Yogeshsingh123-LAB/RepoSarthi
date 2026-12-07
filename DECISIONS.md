@@ -403,3 +403,33 @@ RepoSarthi is a Python CLI tool that audits a GitHub repository or local project
   left as written because it was true when written. `tests/test_docs.py` now
   fails if the docs claim the image is not built in CI.
 - Still true: no image is published to a registry, and the package is not on PyPI.
+## Step 12 — real-world test of `nested-duplicate`
+
+- **Method.** Audited `Yogeshsingh123-LAB/gig-Credit-Bridge-AA` (read-only shallow
+  clone, no code from it executed) with the code from commit `238eb14` (same-name
+  signal only) and with the step-9 heuristic. Reports for the two were identical
+  apart from the product name: 65/100 (C), 6 findings, no `nested-duplicate`.
+- **Why the step-9 heuristic missed.** The real copy, `credbridge/`, has its README
+  directly inside but keeps its manifests one level down (`backend/requirements.txt`,
+  `frontend/package.json`, `intelligence/requirements.txt`). The mirrored-layout
+  signal required a manifest directly inside the folder. The step-9 synthetic tests
+  put the manifest at the top of the copy, so they passed while the real repo did
+  not. Lesson recorded: synthetic fixtures must be modelled on real repositories.
+- **Fix.** A manifest within two levels of the folder now counts (README still has
+  to be directly inside). `credbridge/` shares 8 of its 11 entries with the root
+  (backend, database, docs, frontend, .gitignore, docker-compose.yml, README.md,
+  run.bat), well over the thresholds. Result: 7 findings, 63/100 (C), with the
+  `nested-duplicate` major finding pointing at `credbridge`.
+- **False-positive checks.** No `nested-duplicate` finding on RepoSarthi's own tree
+  or on VidyutFlow (a monorepo). New regression tests cover the exact CredBridge
+  shape, the same repo without the copy, a manifest nested too deep, and an
+  unrelated tool folder with a nested manifest.
+- **Other findings on CredBridge are unreviewed.** The audit also reports two
+  `secret-pattern` criticals (one file exists twice, at the root and in the copy),
+  committed `.db` files, no license, no CI, and thin tests (22 test files for 294
+  source files). The secret-pattern hits were not inspected and may be false
+  positives (for example a demo credential constant); do not treat them as
+  confirmed leaks without looking.
+- **Housekeeping.** A stale `rd-clone-diag` temp folder from an earlier diagnostic
+  session was left in the system temp directory; it is unrelated to the tool's own
+  `*-clone-*` cleanup, which was verified to leave nothing behind for these runs.

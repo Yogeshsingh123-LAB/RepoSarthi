@@ -23,6 +23,11 @@ First version. Not published to PyPI yet.
 - GitHub Actions workflow (tests on Linux and Windows, build, self-audit gate),
   a Dockerfile (built and exercised in CI), a demo script, and a Makefile.
 
+### Fixed
+
+- `nested-duplicate` now detects a renamed project copy whose manifests live in
+  subfolders (found by auditing a real repository, where the first version missed it).
+
 ### Known limitations
 
 - Heuristic checks; see [docs/CHECKS.md](docs/CHECKS.md).

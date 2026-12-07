@@ -51,11 +51,13 @@ skipped.
 
 1. **Same name.** A directory named like the project folder (case-insensitive)
    that holds a README or a manifest, e.g. `shop/shop/README.md`.
-2. **Mirrored layout.** A *top-level* directory that holds both a README and a
-   manifest and shares at least 3 entries (and at least half of its own entries)
-   with the project root. This catches a copy under a different name, such as
-   `credbridge/` inside `gig-Credit-Bridge-AA/`, while leaving monorepo siblings
-   such as `frontend/` and `backend/` alone, because they do not mirror the root.
+2. **Mirrored layout.** A *top-level* directory that has its own README, has a
+   manifest within two levels (for example `backend/requirements.txt` or
+   `frontend/package.json`), and shares at least 3 entries (and at least half of its
+   own entries) with the project root. This catches a copy under a different name,
+   such as `credbridge/` inside `gig-Credit-Bridge-AA/`, while leaving monorepo
+   siblings such as `frontend/` and `backend/` alone, because they do not mirror
+   the root.
 
 Limits: a heavily edited copy, or one sharing fewer than three top-level entries
 with the root, is not detected. It is a heuristic, not a proof.

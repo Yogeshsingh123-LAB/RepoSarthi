@@ -33,11 +33,12 @@ def find_nested_duplicates(root_name: str, files: Sequence[Path]) -> list[Path]:
 
     * **Same name** - the directory is named like the project folder and holds a
       README or manifest (a classic ``proj/proj/`` copy).
-    * **Mirrored layout** - a *top-level* directory holds both a README and a
-      manifest and shares at least :data:`MIN_SHARED_ENTRIES` entries (and at
-      least half of its own entries) with the project root. Sibling packages of a
-      monorepo (``frontend/``, ``backend/``) do not mirror the root, so they are
-      not flagged, while a renamed copy such as ``myapp-copy/`` is.
+    * **Mirrored layout** - a *top-level* directory holds a README, has a manifest
+      within two levels, and shares at least :data:`MIN_SHARED_ENTRIES` entries
+      (and at least half of its own entries) with the project root. Sibling
+      packages of a monorepo (``frontend/``, ``backend/``) do not mirror the
+      root, so they are not flagged, while a renamed copy such as ``myapp-copy/``
+      is, even when its manifests live in subfolders.
     """
     found: set[Path] = set()
     found.update(_same_name(root_name.lower(), files))
@@ -81,7 +82,18 @@ def _mirrored(files: Sequence[Path]) -> set[Path]:
 
 
 def _has_readme_and_manifest(members: Sequence[Path]) -> bool:
-    names = [member.parts[-1].lower() for member in members if len(member.parts) == 2]
-    has_readme = any(name.startswith("readme") for name in names)
-    has_manifest = any(name in PROJECT_MARKERS for name in names)
+    """A README directly in the folder, and a manifest at most two levels below it.
+
+    Real projects often keep manifests in subfolders (``backend/requirements.txt``,
+    ``frontend/package.json``), so requiring one directly inside the folder would
+    miss exactly the monorepo-shaped copies this signal exists to catch.
+    """
+    has_readme = any(
+        len(member.parts) == 2 and member.parts[-1].lower().startswith("readme")
+        for member in members
+    )
+    has_manifest = any(
+        len(member.parts) in (2, 3) and member.parts[-1].lower() in PROJECT_MARKERS
+        for member in members
+    )
     return has_readme and has_manifest
