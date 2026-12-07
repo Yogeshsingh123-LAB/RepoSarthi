@@ -19,7 +19,7 @@ but it is advisory and **never changes the score**.
 
 | Capability | Status | Notes |
 | :--- | :--- | :--- |
-| 15 static checks across 6 scored categories | Built | See [docs/CHECKS.md](docs/CHECKS.md) |
+| 16 static checks across 6 scored categories | Built | See [docs/CHECKS.md](docs/CHECKS.md) |
 | Deterministic score and grade (A-F) | Built | Same repo, same findings, same score |
 | Markdown and JSON reports | Built | Stable key order; ASCII-safe Markdown |
 | GitHub URL audits (shallow clone, auto-cleanup) | Built | Needs `git` on `PATH` |
@@ -92,13 +92,13 @@ the source install above.
 
 ## 2. What it checks
 
-15 deterministic checks in 6 scored categories. Full rules, edge cases, and how to
+16 deterministic checks in 6 scored categories. Full rules, edge cases, and how to
 add a check are in [docs/CHECKS.md](docs/CHECKS.md).
 
 | Category | Weight | Checks |
 | :--- | :-: | :--- |
 | **Tests** | 25 | `tests-missing` (critical), `tests-thin` (major) |
-| **Security** | 25 | `committed-env` (critical), `secret-pattern` (critical) |
+| **Security** | 25 | `committed-env` (critical), `secret-pattern` (critical), `secret-pattern-test` (minor) |
 | **Docs** | 15 | `readme-missing` (critical), `readme-thin` (minor), `license-missing` (major) |
 | **CICD** | 15 | `ci-missing` (major), `docker-missing` (minor) |
 | **Hygiene** | 10 | `committed-db` (critical), `nested-duplicate` (major), `gitignore-missing`, `scratch-committed`, `root-clutter` (minor) |
@@ -156,7 +156,43 @@ identical (65/100). Running it on the real repository showed why: the copy keeps
 its manifests in subfolders (`credbridge/backend/requirements.txt`), not directly
 inside `credbridge/`. After fixing that, the check reports the copy and the score
 drops to 63/100. Monorepos with sibling packages (`frontend/` and `backend/`) are not
-flagged; this was confirmed on this repository and on VidyutFlow.
+flagged; this was confirmed on this repository, on VidyutFlow, and on the other
+repositories in the table below.
+
+### Tested on real projects
+
+The same static-only command (`reposarthi audit <repo> --no-llm`) was run on five
+public repositories from the same author at version 0.1.0 (16 checks), so the scores
+are directly comparable. This is a snapshot of a small, informal sample, not a benchmark.
+
+| Repository | Score | Grade | Findings | Top issue |
+| :--- | :-: | :-: | :-: | :--- |
+| RepoSarthi (this repo, no `--exclude`) | 86 | A | 2 | The deliberate fake `.env` and `.db` in `examples/bad-repo/` (100 with `--exclude examples`) |
+| Watershed-Insight | 97 | A | 1 | No CI configuration |
+| BidZee | 76 | B | 5 | `secret-pattern` in 2 non-test files, plus a committed `scratch/` folder |
+| VidyutFlow | 71 | B | 9 | `secret-pattern` in 6 files (mostly demo and translation data), no CI workflow in `.github/workflows/` |
+| CredBridge | 63 | C | 7 | A duplicate copy of the project (`credbridge/`), committed `.db` files, and a password-style string |
+
+Reading the table honestly:
+
+- The scores rank repositories by *detectable hygiene*, not quality. A project with
+  excellent code and no CI workflow still loses CICD points.
+- Several `secret-pattern` hits in these repositories are demo or fixture data. The
+  scanner cannot tell a demo password from a real one, so every hit is a prompt to
+  look, not a confirmed leak.
+- Before the test-file rule below, BidZee scored 73 and VidyutFlow reported 22 findings
+  (20 of them critical `secret-pattern` hits), most from test files.
+
+#### Why test files are scored differently
+
+A loose `password = "..."` string is far more often fixture data in a test file than
+a real secret, and a project with many test credentials would otherwise zero out the
+whole Security category. Since this was found by running the tool on real repositories,
+the rule is: in a test file, a hit that is *only* the loose assignment is reported once
+as a single minor `secret-pattern-test` finding. An AWS key ID or a private key block is
+still critical anywhere. The trade-off, stated plainly: a real password committed in a
+test file now costs a minor finding instead of a critical one. Details are in
+[docs/CHECKS.md](docs/CHECKS.md).
 
 A short summary goes to **stderr** so stdout stays a clean report:
 
@@ -269,7 +305,7 @@ flowchart LR
     SRC["GitHub URL or local folder"] --> COL["collector.py"]
     COL -->|"URL: shallow clone to temp dir, removed afterwards"| GIT["gitinfo.py"]
     COL --> SNAP["RepoSnapshot"]
-    SNAP --> CHK["15 static checks"]
+    SNAP --> CHK["16 static checks"]
     CHK --> SCORE["scoring.py<br/>score + grade"]
     SNAP -. "API key set and no --no-llm" .-> AGT["3 LLM reviewers"]
     AGT -. "advisory findings" .-> REP
@@ -295,7 +331,7 @@ RepoSarthi
 │   ├── excludes.py           # --exclude path/glob matching
 │   ├── models.py             # Finding, RepoSnapshot, severities
 │   ├── check_registry.py     # @check decorator, registry, failure isolation
-│   ├── checks.py             # The 15 rules
+│   ├── checks.py             # The 16 rules
 │   ├── nested.py             # nested-duplicate heuristic
 │   ├── secrets.py            # secret-pattern scan and redact()
 │   ├── scoring.py            # weights, deductions, grade
@@ -359,6 +395,9 @@ Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
 - The secret scan looks for three pattern types in files under 1 MiB. It is not a
   substitute for a real secret scanner, and a leaked secret should be rotated even
   if RepoSarthi did not find it.
+- Credential-shaped strings in test files are reported as one minor finding, so a real
+  password committed in a test file is easy to under-weight. Check that finding too.
+- Cloning a very large repository can exceed the built-in 300 second timeout and fail with exit code 2. Clone it yourself with `git clone --depth 50` and audit the folder.
 - LLM review is advisory, depends on the model you configure, and can be wrong.
 - Not yet published to PyPI, and no prebuilt image is published (build it locally
   with the command above).

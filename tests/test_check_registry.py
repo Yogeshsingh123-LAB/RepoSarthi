@@ -115,4 +115,4 @@ def test_broken_check_becomes_info_finding() -> None:
 def test_catalogue_registers_every_rule_once() -> None:
     check_ids = [entry.check_id for entry in registered_checks()]
     assert len(check_ids) == len(set(check_ids))
-    assert len(check_ids) == 15
+    assert len(check_ids) == 16

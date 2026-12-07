@@ -70,9 +70,9 @@ def test_documented_severities_match_what_the_checks_emit(clean_project: Path) -
 
 
 def test_checks_doc_count_matches_the_registry() -> None:
-    assert len(registered_checks()) == 15
-    assert "15 deterministic static checks" in _read("docs/CHECKS.md")
-    assert "15 deterministic checks" in _read("README.md")
+    assert len(registered_checks()) == 16
+    assert "16 deterministic static checks" in _read("docs/CHECKS.md")
+    assert "16 deterministic checks" in _read("README.md")
 
 
 @pytest.mark.parametrize("name", DOC_FILES)
@@ -152,3 +152,16 @@ def test_github_templates_exist() -> None:
         ".github/pull_request_template.md",
     ):
         assert (REPO_ROOT / name).is_file(), name
+
+
+def test_readme_comparison_and_test_file_rule_are_documented() -> None:
+    readme = _read("README.md")
+    assert "### Tested on real projects" in readme
+    assert "secret-pattern-test" in readme
+    assert "secret-pattern-test" in _read("docs/CHECKS.md")
+    for repo in ("Watershed-Insight", "BidZee", "VidyutFlow", "CredBridge"):
+        assert repo in readme
+    # The published table must not carry file paths, line numbers, or secret values.
+    table = readme.split("### Tested on real projects", 1)[1].split("#### Why test files", 1)[0]
+    assert "AdminLendersPage" not in table
+    assert ".tsx" not in table and "run.bat" not in table

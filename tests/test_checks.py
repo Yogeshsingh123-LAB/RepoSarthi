@@ -29,6 +29,7 @@ EXPECTED_CHECK_IDS = {
     "docker-missing",
     "deps-unpinned",
     "secret-pattern",
+    "secret-pattern-test",
 }
 
 

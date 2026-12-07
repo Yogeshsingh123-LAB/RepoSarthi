@@ -1,6 +1,6 @@
 # Check catalogue
 
-RepoSarthi ships 15 deterministic static checks. Every check has a stable id, a
+RepoSarthi ships 16 deterministic static checks. Every check has a stable id, a
 category, a fixed severity, and a fixed suggestion. The same repository always
 produces the same findings.
 
@@ -27,7 +27,8 @@ skipped.
 | `ci-missing` | CICD | major | No CI configuration found. |
 | `docker-missing` | CICD | minor | No Dockerfile and no docker-compose file at the root. |
 | `deps-unpinned` | Dependencies | major | `requirements.txt` has lines without a version specifier. |
-| `secret-pattern` | Security | critical | A text file contains a credential-shaped string. |
+| `secret-pattern` | Security | critical | A non-test file contains a credential-shaped string (or any file holds an AWS key or private key). |
+| `secret-pattern-test` | Security | minor | Test files contain loose `password = "..."`-style strings (one finding, however many files). |
 
 ## Details and edge cases
 
@@ -79,6 +80,24 @@ Manifests recognised: `requirements.txt`, `pyproject.toml`, `setup.py`,
 
   One finding per file. The finding names the **pattern type and file only**; the
   matched value is never printed, logged, or stored.
+
+#### Test files are scored differently
+
+A loose `password = "..."` string is far more often fixture data in a test file than
+a real secret, and one project with hundreds of test credentials would otherwise
+zero out the whole Security category. So:
+
+- In a **test file** (same definition as the Tests check below), a hit that is *only*
+  the loose `api_key` / `secret` / `password` assignment is reported once, as a
+  single **minor** `secret-pattern-test` finding listing the count and the first
+  five paths. It costs 8% of Security however many files are involved.
+- An **AWS access key ID** or a **private key block** is still a **critical**
+  `secret-pattern` finding even inside a test file, and so is a test file that
+  contains one of those *and* a loose assignment.
+- Everything outside test files is unchanged.
+
+The trade-off: a real password committed in a test file is now a minor finding.
+Treat `secret-pattern-test` as a prompt to look, and prefer obviously fake values.
 
 This is a light scan, not a replacement for a dedicated secret scanner. It will
 miss other token formats and can produce false positives (for example a constant

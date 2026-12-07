@@ -9,7 +9,7 @@ flowchart LR
     SRC["GitHub URL or local folder"] --> COL["collector.py<br/>walk tree, detect languages,<br/>manifests, tests, CI, Docker"]
     COL -->|"URL: shallow clone to a temp dir<br/>(removed afterwards)"| GIT["gitinfo.py<br/>git clone --depth 50<br/>read-only history stats"]
     COL --> SNAP["RepoSnapshot<br/>(models.py)"]
-    SNAP --> CHK["checks.py + check_registry.py<br/>15 static checks"]
+    SNAP --> CHK["checks.py + check_registry.py<br/>16 static checks"]
     CHK --> STATIC["Static findings"]
     STATIC --> SCORE["scoring.py<br/>weights, deductions, grade"]
     SNAP -. "only if an API key is set<br/>and --no-llm is absent" .-> AGT["agents.py + llm.py<br/>3 LLM reviewers"]
@@ -33,7 +33,7 @@ only, before the LLM findings are merged in.
 | `excludes.py` | Path and glob matching for `--exclude`. Pure string logic. |
 | `models.py` | `Finding`, `RepoSnapshot`, severities, and the LLM-finding marker. |
 | `check_registry.py` | The `@check` decorator, the registry, and `run_all_checks` (isolates a failing check). |
-| `checks.py` | The 15 rules. |
+| `checks.py` | The 16 rules. |
 | `nested.py` | The `nested-duplicate` heuristic. Pure, no I/O. |
 | `secrets.py` | Secret-pattern scanning and `redact()` (used before any text leaves the machine). |
 | `scoring.py` | Category weights, severity deductions, total, and grade. Pure, no I/O. |

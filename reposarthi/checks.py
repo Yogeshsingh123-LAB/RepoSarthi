@@ -241,11 +241,36 @@ def _deps_unpinned(snapshot: RepoSnapshot) -> list[Evidence]:
     "Remove the secret from history, rotate it, and load it from the environment.",
 )
 def _secret_pattern(snapshot: RepoSnapshot) -> list[Evidence]:
+    tests = set(snapshot.test_files)
     return [
         (f"{', '.join(kinds)} pattern matched in {relative.as_posix()} (value withheld).",
          relative.as_posix())
         for relative, kinds in scan_tree(snapshot.root, snapshot.all_files)
+        # A loose "password = '...'" in a test file is usually fixture data; it is
+        # reported (more cheaply) by secret-pattern-test instead.
+        if not (relative in tests and _only_loose_credentials(kinds))
     ]
+
+
+@check(
+    "secret-pattern-test", "Security", "minor",
+    "Credential-shaped strings in test files",
+    "Use obviously fake values (for example 'not-a-real-password') in tests and load "
+    "anything real from the environment.",
+)
+def _secret_pattern_test(snapshot: RepoSnapshot) -> list[Evidence]:
+    hits = [
+        relative.as_posix()
+        for relative, kinds in scan_tree(snapshot.root, snapshot.test_files)
+        if _only_loose_credentials(kinds)
+    ]
+    if not hits:
+        return []
+    text = (
+        f"{len(hits)} test file(s) contain credential-shaped strings "
+        f"(values withheld): {_format_paths(hits)}"
+    )
+    return [(text, hits[0])]
 
 
 def _root_readme(root: Path) -> Path | None:
@@ -258,6 +283,14 @@ def _root_readme(root: Path) -> Path | None:
         if entry.is_file() and (name == "readme" or name.startswith("readme.")):
             return entry
     return None
+
+
+def _only_loose_credentials(kinds: Sequence[str]) -> bool:
+    """True when the only pattern hit is the ambiguous ``password = "..."`` kind.
+
+    AWS key IDs and private key blocks stay serious even inside test files.
+    """
+    return set(kinds) == {"hardcoded credential"}
 
 
 def _is_unpinned(line: str) -> bool:

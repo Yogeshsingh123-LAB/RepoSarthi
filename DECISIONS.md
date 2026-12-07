@@ -433,3 +433,48 @@ RepoSarthi is a Python CLI tool that audits a GitHub repository or local project
 - **Housekeeping.** A stale `rd-clone-diag` temp folder from an earlier diagnostic
   session was left in the system temp directory; it is unrelated to the tool's own
   `*-clone-*` cleanup, which was verified to leave nothing behind for these runs.
+## Step 13 — five-repo comparison and the test-file secret rule
+
+- **The run.** RepoSarthi (`e7c436a`) was run static-only on five public repos of the
+  same author, then re-run after the change below. Nothing in any target repo was
+  modified. Secret hits were inspected by line number with every value masked; actual
+  values were never read into this log or the README.
+- **What the first run showed.** VidyutFlow had 20 `secret-pattern` criticals and BidZee
+  6; both scored Security 0/25. Almost all were `password = "..."` strings in test
+  or demo files. Three or more criticals zero the Security category, so a project
+  with many test credentials looked as insecure as one with real leaks. The scanner
+  could not tell them apart and neither can the score.
+- **The rule (new check `secret-pattern-test`, minor, Security).** In a test file
+  (the collector's own test-file definition), a hit that is *only* the loose
+  `api_key` / `secret` / `password` assignment becomes one aggregated minor finding
+  (count plus first five paths) instead of one critical per file. AWS key IDs and
+  private key blocks stay critical everywhere, including test files; a test file with
+  both a loose hit and a key is critical only. Everything outside test files is
+  unchanged. Check count: 15 to 16 (README, docs, CHANGELOG, and the guard tests
+  were updated together).
+- **The trade-off, accepted knowingly.** A real password committed to a test file now
+  costs 8% of Security instead of 40%. That is deliberate: fixtures dominate that
+  case. It is documented in `docs/CHECKS.md` and as a README limitation.
+- **Effect on the five repos.** RepoSarthi 86 A (unchanged), Watershed-Insight 97 A
+  (unchanged), CredBridge 63 C (unchanged: its hits are in a non-test file),
+  BidZee 73 to 76 (Security 0 to 3; 6 criticals became 2 criticals plus 1 minor),
+  VidyutFlow 71 to 71 (findings 22 to 9; Security still 0 because 6 non-test files
+  still hit). The rule changed the noise much more than the scores.
+- **Scores are comparable, not verdicts.** Scores rank detectable hygiene. They say
+  nothing about code quality, and several remaining `secret-pattern` hits are demo
+  data. The README states both points next to the comparison table.
+- **Publishing choice.** The README table names the repositories (they are public and
+  the author's own) and lists no file paths, line numbers, or values. Per-line
+  results stayed in the session report only.
+- **Known limitation found during the run: clone timeout.** The built-in clone uses a
+  300 s timeout. Watershed-Insight (about 72 MB) failed to clone through the tool
+  (`failed to run git clone`, exit 2) while a manual `git clone --depth 50` of the same
+  repo succeeded in 457 s; VidyutFlow (about 34 MB) took 245 s manually and failed
+  through the tool on a second attempt after succeeding earlier. A timeout is the likely
+  cause but the tool does not say so, and it was not confirmed. Those two results come
+  from auditing a local clone instead, which exercises the same collector. Possible
+  follow-ups (not done): a longer or configurable timeout, a clearer error message, and a
+  `--clone-timeout` option.
+- **Process note.** A first attempt to fetch file contents over `raw.githubusercontent.com`
+  hung for over 16 minutes with no output; it was cancelled and replaced by a blobless
+  sparse checkout of only the flagged files.
