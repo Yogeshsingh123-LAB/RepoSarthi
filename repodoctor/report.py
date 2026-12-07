@@ -7,7 +7,7 @@ from collections.abc import Sequence
 from datetime import datetime, timezone
 
 from repodoctor import __version__
-from repodoctor.models import Finding, RepoSnapshot
+from repodoctor.models import Finding, RepoSnapshot, is_llm_finding
 from repodoctor.scoring import CATEGORY_WEIGHTS, ScoreResult
 
 __all__ = [
@@ -16,9 +16,6 @@ __all__ = [
     "render_json",
     "render_markdown",
 ]
-
-#: Findings in this category (or with an ``llm.`` check id) count as LLM-assisted.
-LLM_CATEGORY = "LLM"
 
 #: Number of items shown in the "Top fixes" section.
 TOP_FIX_LIMIT = 5
@@ -210,10 +207,7 @@ def _top_fixes(findings: Sequence[Finding], limit: int) -> list[Finding]:
 
 
 def _has_llm_findings(findings: Sequence[Finding]) -> bool:
-    return any(
-        item.category.upper() == LLM_CATEGORY or item.check_id.startswith("llm.")
-        for item in findings
-    )
+    return any(is_llm_finding(item) for item in findings)
 
 
 def _utc_timestamp(value: datetime | None) -> str:

@@ -7,18 +7,23 @@ from pathlib import Path
 from typing import Literal
 
 __all__ = [
+    "LLM_CHECK_PREFIX",
     "SEVERITIES",
     "Finding",
     "GitStats",
     "RepoSnapshot",
     "Severity",
     "empty_git_stats",
+    "is_llm_finding",
 ]
 
 #: Ordered from most to least severe so reports can sort deterministically.
 Severity = Literal["critical", "major", "minor", "info"]
 
 SEVERITIES: tuple[Severity, ...] = ("critical", "major", "minor", "info")
+
+#: Every LLM-produced finding has a check id starting with this prefix.
+LLM_CHECK_PREFIX = "llm-"
 
 #: ``{"commits": ..., "contributors": ..., "last_commit_date": ...}``.
 #: Every value is ``None`` when git data could not be read.
@@ -48,6 +53,11 @@ class Finding:
             raise ValueError(
                 f"invalid severity {self.severity!r}; expected one of {SEVERITIES}"
             )
+
+
+def is_llm_finding(finding: Finding) -> bool:
+    """Return ``True`` for findings produced by an LLM reviewer."""
+    return finding.check_id.startswith(LLM_CHECK_PREFIX)
 
 
 @dataclass(slots=True)

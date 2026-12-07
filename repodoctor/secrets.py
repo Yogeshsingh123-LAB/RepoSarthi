@@ -6,7 +6,7 @@ import re
 from collections.abc import Sequence
 from pathlib import Path
 
-__all__ = ["MAX_SCAN_BYTES", "SECRET_PATTERNS", "scan_file", "scan_tree"]
+__all__ = ["MAX_SCAN_BYTES", "SECRET_PATTERNS", "redact", "scan_file", "scan_tree"]
 
 #: Files at or above this size are not scanned (1 MiB).
 MAX_SCAN_BYTES = 1_048_576
@@ -28,6 +28,17 @@ SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         ),
     ),
 )
+
+
+def redact(text: str) -> str:
+    """Replace every credential-shaped match in ``text`` with a placeholder.
+
+    Used before file contents leave the machine, so a secret is never sent to a
+    third-party LLM endpoint.
+    """
+    for name, pattern in SECRET_PATTERNS:
+        text = pattern.sub(f"[REDACTED {name}]", text)
+    return text
 
 
 def scan_file(path: Path) -> tuple[str, ...]:

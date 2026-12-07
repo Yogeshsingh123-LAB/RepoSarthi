@@ -172,11 +172,13 @@ def test_static_only_note_present_without_llm_findings(snapshot: RepoSnapshot) -
 
 def test_static_only_note_absent_with_llm_findings(snapshot: RepoSnapshot) -> None:
     findings = sample_findings() + [
-        make_finding("LLM", "llm.review", "minor", "LLM note", "E", None, "S")
+        make_finding("Architecture", "llm-architecture-x", "minor", "LLM note", "E", None, "S")
     ]
     markdown = render_markdown(snapshot, findings, score(findings))
     assert STATIC_ONLY_NOTE not in markdown
-    assert "### LLM" in markdown
+    assert "### Architecture" in markdown
+    payload = json.loads(render_json(snapshot, findings, score(findings)))
+    assert payload["static_only"] is False
 
 
 @pytest.mark.parametrize(

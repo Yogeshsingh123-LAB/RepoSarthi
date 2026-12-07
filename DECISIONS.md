@@ -148,6 +148,59 @@ RepoDoctor is a Python CLI tool that audits a GitHub repository or local project
 - **Badge colours** are exposed as `badge_color(total)` and tested at every
   boundary (85/70/55/40).
 
+## Step 6 — LLM client and agents
+
+- **LLM marker changed to `llm-` check ids.** The spec's check ids are
+  `llm-<reviewer>-<slug>`, so `models.is_llm_finding()` (prefix `llm-`) is now
+  the single definition of "LLM-derived". It replaces the step-5 guess
+  (category `LLM` / prefix `llm.`) in `report.py`, which drives the static-only
+  footer and JSON `static_only` flag. Reviewers use the *normal* categories
+  (Security, Tests, Architecture), as specified.
+- **Single network seam.** `llm._post(url, headers, data) -> (status, body)` is
+  the only function that touches the network; tests monkeypatch it. A separate
+  group of tests also drives the real `urllib` path against a throwaway local
+  HTTP server (the same shape as Ollama at `http://localhost:11434/v1`), so the
+  transport is exercised for real, not only mocked.
+- **`LLMUnavailable` covers more than the spec lists.** Besides a missing key,
+  network errors and non-200 statuses, it is also raised for a malformed
+  completion body and for a non-http(s) base URL (which also prevents
+  `urllib` from opening `file://` URLs). Error messages never include the key.
+- **`is_configured()`** lets callers skip LLM work without exceptions. Config is
+  read from the environment at call time, never cached.
+- **Secrets never leave the machine.** Before file contents go into a prompt,
+  `secrets.redact()` replaces anything matching the three secret patterns with
+  `[REDACTED <kind>]`. File contents are also framed as untrusted data in the
+  system prompt to blunt prompt injection from audited repositories.
+- **Parsing is defensive and bounded.** `agent_parse.py` accepts a fenced
+  block, a bare array, an array embedded in prose, or `{"findings": [...]}`;
+  anything else returns `[]`. Unknown severities become `info`; items without a
+  title are dropped; text fields are whitespace-collapsed and truncated; and a
+  `path` the model invents (not among the files we sent) is set to `None`.
+  The check id is always rebuilt as `llm-<reviewer>-<slug>` so a model cannot
+  impersonate a static check id.
+- **Planner details.** `plan_files` considers source files and manifests only
+  (never tests or lockfiles), orders manifests, then entry points
+  (`main.py`, `app.py`, `cli.py`, `index.js`, `main.go`, ...), then the rest by
+  size descending with path as tie-break (deterministic). "Over 2000 lines"
+  means more than 2000. A file too big for the *remaining* budget is skipped and
+  smaller ones still fit, so the budget is used as fully as possible; the total
+  never exceeds `budget_chars`.
+- **`synthesise` ordering.** Static findings come first and are never changed.
+  LLM duplicates match on `(path, title)` after case/whitespace normalisation,
+  also against each other. The cap of 30 keeps the most severe LLM findings
+  (stable within a severity).
+- **`run_agents` degradation.** Returns `[]` without any network call when no
+  key is configured; a failure in one reviewer (network, HTTP, bad body) skips
+  only that reviewer. It does not raise.
+- **Scoring is unchanged by LLM output.** `scoring.score` still applies to any
+  finding in a weighted category, so the CLI must score the **static** findings
+  only to keep the score deterministic (LLM findings are advisory and shown
+  separately). `Architecture` is not a weighted category, so it never affects
+  the score regardless.
+- **Test split.** `tests/test_agents.py` covers reviewers and `run_agents`;
+  `tests/test_agents_plan.py` covers `plan_files` and `synthesise`, keeping both
+  under the 300-line limit.
+
 
 
 
