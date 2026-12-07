@@ -201,6 +201,46 @@ RepoDoctor is a Python CLI tool that audits a GitHub repository or local project
   `tests/test_agents_plan.py` covers `plan_files` and `synthesise`, keeping both
   under the 300-line limit.
 
+## Step 7 — CLI
+
+- **Exit codes.** `0` success; `1` only for the `--min-grade` gate; `2` for bad
+  input (missing folder, failed clone, unwritable or forbidden `--out`, invalid
+  `--format`/`--min-grade`). Typer's own usage errors also exit 2, so scripts
+  can treat "2" uniformly as "could not run the audit".
+- **Report still printed when the gate fails.** The gate only changes the exit
+  code, so CI logs keep the full report. On exit 2 nothing is written to stdout.
+- **Score comes from static findings only; LLM findings are appended.**
+  `score(static)` is computed before `synthesise`, so the same repository always
+  gets the same score whether or not an LLM is configured. The Markdown/JSON
+  show the synthesised list (static first, then LLM findings).
+- **LLM mode is decided in one place** (`_llm_stage`): `--no-llm` wins even when
+  a key is set (no network call is made); no key means static-only; otherwise
+  the reviewers run. The stderr summary states which mode was used. A reviewer
+  failure never fails the audit.
+- **`--min-grade` is case-insensitive** (`b` == `B`) and validated to A-F.
+  "Below" means later in `A B C D F`; the gate passes when the grade equals the
+  minimum.
+- **`--out` safety.** The report is never written inside the audited project:
+  a path equal to or under the audited root is refused (exit 2) before any file
+  is created, upholding "the tool NEVER modifies the audited repo". Parent
+  directories of an allowed target are created. Files are written as UTF-8 with
+  `\n` newlines on every platform.
+- **Progress summary** is one rich line on stderr
+  (`<repo>: N static finding(s), M LLM finding(s) | score X/100 (Grade G) |
+  <mode>`), printed after the report so stdout stays clean and pipe-friendly.
+  Rich markup in repo names and error text is escaped.
+- **Temp clones are always removed**, including when rendering or `--out` fails,
+  because the whole run lives inside `collect_scoped`.
+- **Stdout encoding.** If stdout cannot encode a character (legacy Windows
+  code pages), unencodable characters are replaced rather than crashing.
+- **Known cosmetic quirk.** On Windows, piping `repodoctor --help` into a
+  command that closes the pipe early (e.g. `Select-Object -First N`) makes rich
+  raise on the broken pipe while printing the help panel. Normal runs, file
+  redirection, and the audit report path are unaffected, so this was left alone.
+- **Tests.** `tests/test_cli.py` is the integration suite (typer `CliRunner`,
+  fixtures built in `tmp_path`, fake HTTP transport for the LLM path);
+  `tests/test_smoke.py` now checks help output and the missing-argument error.
+
 
 
 

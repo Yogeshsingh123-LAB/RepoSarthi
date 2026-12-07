@@ -14,7 +14,12 @@ def test_version_defined() -> None:
     assert repodoctor.__version__ == "0.1.0"
 
 
-def test_audit_prints_stub_message() -> None:
-    result = runner.invoke(app, ["audit"])
+def test_help_lists_the_audit_command() -> None:
+    result = runner.invoke(app, ["--help"])
     assert result.exit_code == 0
-    assert "not implemented yet" in result.output
+    assert "audit" in result.output
+
+
+def test_audit_requires_a_source() -> None:
+    result = runner.invoke(app, ["audit"])
+    assert result.exit_code == 2
