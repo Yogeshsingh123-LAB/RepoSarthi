@@ -390,3 +390,16 @@ RepoSarthi is a Python CLI tool that audits a GitHub repository or local project
   GitHub settings were changed: those are account-level actions that were not
   requested. Suggested topics: `python`, `cli`, `code-quality`, `repository-audit`,
   `production-readiness`, `devops`.
+## Step 11 — Docker verified in CI
+
+- **A `docker` CI job** now builds the image, runs `--version`, audits a mounted
+  `examples/bad-repo` (asserting the exact `62/100 (Grade C)` score appears), and
+  asserts the `--min-grade B` gate exits with code 1 inside the container. Run #3
+  on `405e7f4` passed all seven jobs, including `docker`, so the Dockerfile is
+  verified on GitHub's Linux runners. It has still not been built on this machine
+  (Docker is not installed here).
+- The README, CHANGELOG, and the earlier Step 9 note previously said the image was
+  unverified. The README and CHANGELOG were updated; the Step 9 entry above is
+  left as written because it was true when written. `tests/test_docs.py` now
+  fails if the docs claim the image is not built in CI.
+- Still true: no image is published to a registry, and the package is not on PyPI.

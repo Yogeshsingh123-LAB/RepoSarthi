@@ -108,6 +108,15 @@ def test_readme_does_not_claim_the_package_is_published() -> None:
     assert "Published on PyPI | Not yet" in readme
 
 
+def test_docs_match_the_ci_docker_job() -> None:
+    workflow = _read(".github/workflows/ci.yml")
+    readme = _read("README.md")
+    assert "docker build -t reposarthi ." in workflow
+    assert "not been built in CI" not in readme
+    assert "- **docker** -" in readme
+    assert "not built in CI" not in _read("CHANGELOG.md")
+
+
 def test_changelog_and_package_version_agree() -> None:
     pyproject = tomllib.loads(_read("pyproject.toml"))
     assert pyproject["project"]["dynamic"] == ["version"]

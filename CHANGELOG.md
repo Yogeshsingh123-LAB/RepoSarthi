@@ -21,10 +21,10 @@ First version. Not published to PyPI yet.
   Advisory only: it never changes the score.
 - Read-only guarantee for the audited repository; temporary clones are always removed.
 - GitHub Actions workflow (tests on Linux and Windows, build, self-audit gate),
-  a Dockerfile, a demo script, and a Makefile.
+  a Dockerfile (built and exercised in CI), a demo script, and a Makefile.
 
 ### Known limitations
 
 - Heuristic checks; see [docs/CHECKS.md](docs/CHECKS.md).
 - Dependency checking covers `requirements.txt` only.
-- The Dockerfile has not been built in CI.
+- No prebuilt Docker image is published; build it locally from the `Dockerfile`.

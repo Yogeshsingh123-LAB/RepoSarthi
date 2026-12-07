@@ -322,8 +322,10 @@ server for the LLM client, and tests that guard the project's own rules.
 - **test** - the suite on Linux and Windows, Python 3.11 and 3.12
 - **build** - `python -m build` and `twine check`
 - **dogfood** - RepoSarthi audits itself and fails the build below grade B
+- **docker** - builds the image, checks `--version`, audits a mounted folder, and
+  confirms the `--min-grade` gate exits with code 1 inside the container
 
-A `Dockerfile` is included. It has not been built in CI, so treat it as unverified:
+Run the CLI without installing Python:
 
 ```bash
 docker build -t reposarthi .
@@ -346,7 +348,8 @@ Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
   substitute for a real secret scanner, and a leaked secret should be rotated even
   if RepoSarthi did not find it.
 - LLM review is advisory, depends on the model you configure, and can be wrong.
-- Not yet published to PyPI; the Docker image is not built in CI.
+- Not yet published to PyPI, and no prebuilt image is published (build it locally
+  with the command above).
 
 ---
 
