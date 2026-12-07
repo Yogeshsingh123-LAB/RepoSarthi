@@ -35,3 +35,5 @@ Thumbs.db
 
 # Environment
 .env
+# ...except the intentionally bad demo project, whose fake .env is the point.
+!examples/bad-repo/.env

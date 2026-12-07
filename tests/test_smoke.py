@@ -14,6 +14,12 @@ def test_version_defined() -> None:
     assert repodoctor.__version__ == "0.1.0"
 
 
+def test_version_flag_prints_the_version() -> None:
+    result = runner.invoke(app, ["--version"])
+    assert result.exit_code == 0
+    assert result.output.strip() == "repodoctor 0.1.0"
+
+
 def test_help_lists_the_audit_command() -> None:
     result = runner.invoke(app, ["--help"])
     assert result.exit_code == 0

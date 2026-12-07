@@ -11,7 +11,7 @@ import typer
 from rich.console import Console
 from rich.markup import escape
 
-from repodoctor import llm
+from repodoctor import __version__, llm
 from repodoctor.agents import run_agents, synthesise
 from repodoctor.checks import run_all_checks
 from repodoctor.collector import CollectionError, collect_scoped
@@ -41,8 +41,25 @@ class OutputFormat(StrEnum):
     json = "json"
 
 
+def _show_version(value: bool) -> None:
+    """Print the version and exit when ``--version`` is given."""
+    if value:
+        typer.echo(f"repodoctor {__version__}")
+        raise typer.Exit()
+
+
 @app.callback()
-def _root() -> None:
+def _root(
+    version: Annotated[
+        bool,
+        typer.Option(
+            "--version",
+            callback=_show_version,
+            is_eager=True,
+            help="Show the version and exit.",
+        ),
+    ] = False,
+) -> None:
     """RepoDoctor command group."""
 
 

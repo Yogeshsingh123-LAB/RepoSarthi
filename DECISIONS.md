@@ -237,10 +237,58 @@ RepoDoctor is a Python CLI tool that audits a GitHub repository or local project
   command that closes the pipe early (e.g. `Select-Object -First N`) makes rich
   raise on the broken pipe while printing the help panel. Normal runs, file
   redirection, and the audit report path are unaffected, so this was left alone.
-- **Tests.** `tests/test_cli.py` is the integration suite (typer `CliRunner`,
+- **Tests (CLI).** `tests/test_cli.py` is the integration suite (typer `CliRunner`,
   fixtures built in `tmp_path`, fake HTTP transport for the LLM path);
   `tests/test_smoke.py` now checks help output and the missing-argument error.
 
 
 
 
+
+## Step 8 — release prep
+
+- **Version stays 0.1.0** (single source: `repodoctor/__init__.py`, read by
+  hatchling). Nothing was bumped. A `--version` flag and `python -m repodoctor`
+  (`__main__.py`) were added so the installed wheel can be smoke-tested.
+- **`pip install repodoctor` is not yet live.** The name was free on PyPI when
+  checked (HTTP 404 on the JSON API) but nothing has been published; the README
+  documents the install command as the intended path and also gives the
+  editable-install route. Publishing is left to the owner.
+- **Packaging.** `python -m build` produces the sdist and a pure-Python wheel;
+  `twine check` passes on both. The sdist uses an explicit allow-list
+  (`repodoctor/`, `tests/`, `examples/`, `demo.sh`, `Makefile`, docs, license,
+  `pyproject.toml`) because this working folder also holds unrelated sibling
+  files (`deskmate-lite/`, `main.py`, `tasks.py`, `test_tasks.py`) that the
+  default hatchling sdist had swept in. The wheel contains only the package and
+  was installed into a fresh venv and run from there.
+- **No repository URL in the metadata.** None was provided, so none was
+  invented; add `[project.urls]` once the GitHub repository exists.
+- **Demo project.** `examples/bad-repo/` has exactly four flaws by design: no
+  README, a committed `.env` with obviously fake values, a committed real
+  (8 KiB) SQLite file, and no tests. The root `.gitignore` ignores `.env`
+  everywhere except that one path (`!examples/bad-repo/.env`); `.gitattributes`
+  marks the database as binary.
+- **Demo output is pinned by tests.** `tests/test_examples.py` asserts the
+  demo's exact score (62/100, grade C), its four critical findings, that it
+  trips a `--min-grade B` gate, that auditing it changes nothing on disk, and
+  that `demo.sh` runs end to end.
+- **`demo.sh` / `Makefile`.** `demo.sh` takes an optional interpreter argument
+  (default `$PYTHON`, then `python`) and forces LF endings via
+  `.gitattributes` so it runs under `core.autocrlf=true`. The Makefile has the
+  requested `test`, `build`, `demo` targets, all overridable with
+  `make PYTHON=...`. On this Windows machine there is no GNU `make`; targets
+  were exercised with MinGW's `mingw32-make` and Git Bash.
+- **The demo test picks a working bash.** On Windows the first `bash` on PATH is
+  the WSL launcher, which cannot execute a Windows `python.exe`, so the test
+  probes Git Bash first and skips (rather than fails) if no bash can run the
+  interpreter.
+- **README example is real.** The category table comes from running the tool on
+  a clean `git checkout-index` export of the committed files (not the working
+  folder, which also holds the unrelated `deskmate-lite/` project). The deductions
+  it shows are explained in the README: the demo project's deliberate flaws plus
+  the missing CI/Docker files.
+- **Provider table honesty.** Groq (`https://api.groq.com/openai/v1`) and Ollama
+  (`http://localhost:11434/v1`) base URLs were checked against their docs. The
+  Gemini and Arena rows could not be verified (docs redirected to a login page;
+  web search was unavailable), and the README says so instead of presenting
+  them as confirmed.
