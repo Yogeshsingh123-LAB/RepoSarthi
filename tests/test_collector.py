@@ -243,7 +243,7 @@ def test_collect_scoped_clones_remote_and_cleans_up(
         assert clone_dir is not None
         assert clone_dir.exists()
         assert clone_dir.is_relative_to(Path(tempfile.gettempdir()).resolve())
-        assert snapshot.root == clone_dir
+        assert snapshot.root == clone_dir / "repo"
         assert snapshot.all_files == [Path("main.py")]
         assert snapshot.git_stats["commits"] == 1
         assert snapshot.git_stats["contributors"] == 1

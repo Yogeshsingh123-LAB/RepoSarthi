@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 from collections.abc import Sequence
 from pathlib import Path
@@ -15,6 +16,7 @@ __all__ = [
     "clone",
     "git_stats",
     "is_remote_source",
+    "repository_name",
 ]
 
 _REMOTE_PREFIXES: tuple[str, ...] = (
@@ -39,6 +41,16 @@ class GitError(RuntimeError):
 def is_remote_source(source: str) -> bool:
     """Return ``True`` when ``source`` names a remote git repository."""
     return source.strip().lower().startswith(_REMOTE_PREFIXES)
+
+
+def repository_name(url: str) -> str:
+    """Derive a filesystem-safe repository name from a clone URL."""
+    candidate = url.strip().rstrip("/")
+    if candidate.endswith(".git"):
+        candidate = candidate[:-4]
+    candidate = re.split(r"[/:]", candidate)[-1]
+    safe = re.sub(r"[^A-Za-z0-9._-]", "_", candidate).strip("._-")
+    return safe or "repo"
 
 
 def clone(url: str, destination: Path) -> None:

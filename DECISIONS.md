@@ -58,3 +58,40 @@ RepoDoctor is a Python CLI tool that audits a GitHub repository or local project
   trees are built in `tmp_path`, and one test asserts the audited folder is
   byte-for-byte untouched (sizes + mtimes) after collection.
 
+## Step 3 — checks
+
+- **Module split.** `checks.py` holds all 15 rules; the registry machinery
+  (`check` decorator, `RegisteredCheck`, `registered_checks`, `run_all_checks`)
+  lives in `check_registry.py` and is re-exported from `checks.py`, keeping both
+  files well under 300 lines. Callers only need `repodoctor.checks`.
+- **Decorator shape.** Each rule body returns `(evidence, path)` pairs and the
+  decorator binds the fixed metadata (check id, category, severity, title,
+  suggestion). The registered functions still take a `RepoSnapshot` and return
+  `list[Finding]`, as required.
+- **Failure isolation.** `run_all_checks` catches `Exception` per check and
+  emits an `info` finding (title "Check failed to run: <id>", evidence limited
+  to `type: message`, truncated to 200 chars). Other checks always run.
+- **Determinism.** Findings follow registry declaration order; per-check lists
+  are sorted by path, so two runs over the same tree are identical. This is
+  covered by tests.
+- **Secrets stay out of the report.** `secret-pattern` findings name only the
+  pattern type and file path; matched values are never stored in the `Finding`.
+  Files of 1 MiB or larger and files with NUL bytes in the first 8 KiB are
+  skipped.
+- **Own fixtures assemble fake secrets at runtime.** Test files build
+  credential-shaped strings by concatenation so this repository does not commit
+  literal credential patterns; dogfooding then reports only real findings.
+- **requirements.txt scope.** The shallowest `requirements.txt` is audited.
+  Lines that are blank, start with `#`, or start with `-` (options, `-r`, `-e`)
+  are skipped; any other line lacking `==`, `>=`, `<=`, or `~=` counts as
+  unpinned. The finding reports the total and the first five offending lines.
+- **Docker rule** uses the snapshot's `has_docker` flag, so `Containerfile` and
+  `compose.yaml` also satisfy it (slightly broader than the stated rule).
+- **`nested-duplicate` needs the real project name.** Remote clones are now
+  cloned into `<tempdir>/<repository-name>` (name derived from the URL), so
+  `root.name` is meaningful for clones too, not a random temp name.
+- **Root-level rules** (`root-clutter`) count only files directly in the project
+  root; nested Markdown does not count. README line count is computed on the
+  `readme`-prefixed file at the root.
+
+

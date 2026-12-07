@@ -10,7 +10,13 @@ from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
 
-from repodoctor.gitinfo import GitError, clone, git_stats, is_remote_source
+from repodoctor.gitinfo import (
+    GitError,
+    clone,
+    git_stats,
+    is_remote_source,
+    repository_name,
+)
 from repodoctor.models import RepoSnapshot
 
 __all__ = [
@@ -86,12 +92,13 @@ def collect(source: str) -> RepoSnapshot:
     temp_dir: Path | None = None
     if is_remote_source(target):
         temp_dir = Path(tempfile.mkdtemp(prefix="repodoctor-clone-"))
+        destination = temp_dir / repository_name(target)
         try:
-            clone(target, temp_dir)
+            clone(target, destination)
         except GitError as exc:
             _remove_tree(temp_dir)
             raise CollectionError(str(exc)) from exc
-        root = temp_dir
+        root = destination
     else:
         root = Path(target).expanduser()
         if not root.is_dir():

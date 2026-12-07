@@ -7,7 +7,14 @@ from pathlib import Path
 
 import pytest
 
-from repodoctor.gitinfo import CLONE_DEPTH, GitError, clone, git_stats, is_remote_source
+from repodoctor.gitinfo import (
+    CLONE_DEPTH,
+    GitError,
+    clone,
+    git_stats,
+    is_remote_source,
+    repository_name,
+)
 
 CommitFile = Callable[..., None]
 
@@ -36,6 +43,23 @@ def test_is_remote_source_true_for_urls(source: str) -> None:
 )
 def test_is_remote_source_false_for_paths(source: str) -> None:
     assert is_remote_source(source) is False
+
+
+@pytest.mark.parametrize(
+    ("url", "expected"),
+    [
+        ("https://github.com/owner/repo", "repo"),
+        ("https://github.com/owner/repo.git", "repo"),
+        ("git@github.com:owner/my-repo.git", "my-repo"),
+        ("ssh://git@example.com/owner/repo", "repo"),
+        ("file:///tmp/some.repo", "some.repo"),
+        ("file:///tmp/repo/", "repo"),
+        ("https://example.com/owner/a b", "a_b"),
+        ("https://example.com/owner/...", "repo"),
+    ],
+)
+def test_repository_name_is_filesystem_safe(url: str, expected: str) -> None:
+    assert repository_name(url) == expected
 
 
 def test_git_stats_are_none_without_a_repository(tmp_path: Path) -> None:
