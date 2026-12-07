@@ -62,6 +62,7 @@ def test_ci_workflow_runs_tests_and_dogfoods_the_tool() -> None:
     assert "python -m pytest" in text
     assert "reposarthi audit . --no-llm --exclude examples --min-grade B" in text
     assert "python -m build" in text
+    assert "docker build -t reposarthi ." in text  # the Dockerfile is exercised in CI
 
 
 def test_dockerfile_installs_and_exposes_the_cli() -> None:

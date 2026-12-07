@@ -52,3 +52,23 @@ jobs:
           python -m pip install build twine
           python -m build
           python -m twine check dist/*
+
+  docker:
+    # Builds the image and audits a mounted folder with it, so the Dockerfile is verified.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t reposarthi .
+      - name: Version
+        run: docker run --rm reposarthi --version
+      - name: Audit a mounted project
+        run: |
+          docker run --rm -v "$PWD/examples/bad-repo:/project:ro" reposarthi audit /project --no-llm > report.md
+          grep -F "**Score: 62/100 (Grade C)**" report.md
+      - name: The CI gate works inside the container
+        run: |
+          set +e
+          docker run --rm -v "$PWD/examples/bad-repo:/project:ro" reposarthi audit /project --no-llm --min-grade B > /dev/null
+          code=$?
+          test "$code" -eq 1
