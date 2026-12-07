@@ -1,176 +1,239 @@
-# RepoSarthi
+# RepoSarthi - Production-Readiness Auditor for Any Repository
 
-Audit a GitHub repository or local project folder for production readiness and
-get a scored report.
+> **Point it at a GitHub URL or a local folder. Get a scored, evidence-backed report in one command.**
 
+[![CI](https://github.com/Yogeshsingh123-LAB/RepoSarthi/actions/workflows/ci.yml/badge.svg)](https://github.com/Yogeshsingh123-LAB/RepoSarthi/actions/workflows/ci.yml)
 ![score](https://img.shields.io/badge/reposarthi-100%2F100-brightgreen)
+![python](https://img.shields.io/badge/python-3.11%2B-blue)
+![license](https://img.shields.io/badge/license-MIT-green)
 
-RepoSarthi runs a set of deterministic static checks (documentation, tests,
-CI/CD, hygiene, dependencies, committed secrets), turns the findings into a
-0-100 score with a letter grade, and prints a Markdown or JSON report. It can
-also ask an LLM for extra Security, Tests, and Architecture observations, but
-that part is optional and never changes the score.
+RepoSarthi (Hindi *sarthi*: a guide or charioteer) runs deterministic static checks
+over documentation, tests, security, CI/CD, hygiene, and dependencies, turns the
+findings into a **0-100 score with a letter grade**, and prints a Markdown or JSON
+report. An optional LLM pass adds Security, Tests, and Architecture observations,
+but it is advisory and **never changes the score**.
 
-- **Deterministic** - the same repository always gets the same findings and score.
-- **Read-only** - the audited project is never modified. GitHub URLs are cloned
-  into a temporary directory that is deleted afterwards.
-- **Works offline** - with no API key it runs in static-only mode and the report
-  says so.
-- **CI-friendly** - `--min-grade` turns the grade into an exit code.
+> **Honest scope:** RepoSarthi is an early (v0.1.0) heuristic tool, not a
+> replacement for a code review, a SAST scanner, or a dedicated secret scanner.
+> Capabilities marked *Limited* or *Not yet* below are exactly that.
 
-**Status:** in development (v0.1.0)
+| Capability | Status | Notes |
+| :--- | :--- | :--- |
+| 15 static checks across 6 scored categories | Built | See [docs/CHECKS.md](docs/CHECKS.md) |
+| Deterministic score and grade (A-F) | Built | Same repo, same findings, same score |
+| Markdown and JSON reports | Built | Stable key order; ASCII-safe Markdown |
+| GitHub URL audits (shallow clone, auto-cleanup) | Built | Needs `git` on `PATH` |
+| Local folder audits (read-only) | Built | The audited tree is never written to |
+| CI gate (`--min-grade`) | Built | Exit code 1 below the minimum grade |
+| `--exclude` paths and globs | Built | Excluded files never reach any check |
+| Optional LLM review (OpenAI-compatible) | Built | Static-only without an API key; says so in the report |
+| Secret redaction before any LLM call | Built | Credential-shaped strings replaced with `[REDACTED ...]` |
+| Nested-copy detection | Limited | Heuristic; misses heavily edited copies |
+| Test detection | Limited | Fixed filename and folder patterns |
+| Dependency pinning check | Limited | `requirements.txt` only |
+| Secret scan | Limited | 3 pattern types; not a replacement for a real scanner |
+| Non-Python dependency checks, more CI systems | Not yet | Planned for v0.2 |
+| `--fix` pull requests | Not yet | Planned for v0.2 |
+| Published on PyPI | Not yet | Install from source for now (see below) |
 
-## Install
+---
+
+## Contents
+
+1. [Quick start](#1-quick-start)
+2. [What it checks](#2-what-it-checks)
+3. [Example output](#3-example-output)
+4. [Scoring methodology](#4-scoring-methodology)
+5. [Usage reference](#5-usage-reference)
+6. [Optional LLM review](#6-optional-llm-review)
+7. [Architecture](#7-architecture)
+8. [Repository structure](#8-repository-structure)
+9. [Development and CI](#9-development-and-ci)
+10. [Limitations](#10-limitations)
+11. [Roadmap](#11-roadmap)
+12. [Documentation index](#12-documentation-index)
+
+---
+
+## 1. Quick start
+
+RepoSarthi is **not on PyPI yet**, so install from source (Python 3.11+, and `git`
+if you want to audit GitHub URLs):
 
 ```bash
-pip install reposarthi
-```
-
-Requires Python 3.11+ and `git` on your `PATH` (only needed for GitHub URLs and
-git statistics).
-
-To work from a checkout instead:
-
-```bash
-git clone <this repository>
-cd reposarthi
+git clone https://github.com/Yogeshsingh123-LAB/RepoSarthi.git
+cd RepoSarthi
 pip install -e ".[dev]"
 ```
 
-## Usage
+Audit something:
 
 ```bash
-# A GitHub repository (shallow clone into a temp directory, cleaned up afterwards)
+# A GitHub repository (shallow clone into a temp directory, deleted afterwards)
 reposarthi audit https://github.com/owner/repo
 
 # A local project folder (read in place, never written to)
 reposarthi audit ./path/to/project
 
-# JSON to a file, static checks only
-reposarthi audit ./path/to/project --format json --out report.json --no-llm
-
-# Use it as a CI gate: exit code 1 if the grade is below C
-reposarthi audit . --no-llm --min-grade C
-```
-
-| Option | Meaning |
-| --- | --- |
-| `--format md\|json` | Report format (default `md`). |
-| `--out PATH` | Write the report to a file instead of stdout. Refused if the path is inside the audited project. |
-| `--no-llm` | Force static-only mode, even if an API key is set. |
-| `--min-grade A-F` | Exit with code 1 when the grade is below this letter. |
-| `--exclude PATH`, `-x PATH` | Leave a path or glob out of the audit (repeatable), e.g. `-x examples -x "*.log"`. |
-| `--version` | Print the version. |
-
-The report goes to stdout and a one-line progress summary goes to stderr, so
-`reposarthi audit . > report.md` stays clean.
-
-| Exit code | Meaning |
-| --- | --- |
-| `0` | Audit completed (and the `--min-grade` gate, if any, passed). |
-| `1` | The grade is below `--min-grade`. The report is still printed. |
-| `2` | Bad input: missing folder, failed clone, invalid option, forbidden `--out`. |
-
-### Try the demo
-
-`examples/bad-repo/` is an intentionally bad project: no README, a committed
-(fake) `.env`, a committed SQLite database, and no tests.
-
-```bash
+# Try the bundled, intentionally bad demo project
 ./demo.sh        # or: make demo
 ```
 
-## Example report
+Use it as a CI gate:
 
-RepoSarthi audits itself in CI. This is the real output of
-`reposarthi audit . --no-llm --exclude examples` on a clean checkout of this
-repository:
+```bash
+reposarthi audit . --no-llm --min-grade C     # exit 1 if the grade is below C
+```
+
+Once the package is published, `pip install reposarthi` will work; until then use
+the source install above.
+
+---
+
+## 2. What it checks
+
+15 deterministic checks in 6 scored categories. Full rules, edge cases, and how to
+add a check are in [docs/CHECKS.md](docs/CHECKS.md).
+
+| Category | Weight | Checks |
+| :--- | :-: | :--- |
+| **Tests** | 25 | `tests-missing` (critical), `tests-thin` (major) |
+| **Security** | 25 | `committed-env` (critical), `secret-pattern` (critical) |
+| **Docs** | 15 | `readme-missing` (critical), `readme-thin` (minor), `license-missing` (major) |
+| **CICD** | 15 | `ci-missing` (major), `docker-missing` (minor) |
+| **Hygiene** | 10 | `committed-db` (critical), `nested-duplicate` (major), `gitignore-missing`, `scratch-committed`, `root-clutter` (minor) |
+| **Dependencies** | 10 | `deps-unpinned` (major) |
+
+The collector also records languages, manifests, test and source file lists, and
+(when auditing a git repository) commit count, contributor count, and last commit date.
+
+---
+
+## 3. Example output
+
+The bundled `examples/bad-repo/` has no README, a committed fake `.env`, a committed
+SQLite file, and no tests. `./demo.sh` prints:
 
 ```markdown
-# RepoSarthi Report - reposarthi
+# RepoSarthi Report - bad-repo
 
-**Score: 100/100 (Grade A)**
-
-## Categories
+**Score: 62/100 (Grade C)**
 
 | Category | Score | Max |
 | --- | --- | --- |
-| Tests | 25 | 25 |
-| Security | 25 | 25 |
-| Docs | 15 | 15 |
-| CICD | 15 | 15 |
-| Hygiene | 10 | 10 |
+| Tests | 15 | 25 |
+| Security | 15 | 25 |
+| Docs | 6 | 15 |
+| CICD | 10.8 | 15 |
+| Hygiene | 5.2 | 10 |
 | Dependencies | 10 | 10 |
+
+## Findings
+
+### Tests
+- **[critical] No automated tests found** - No test files matched tests/, test/, ... -> Suggestion: Add automated tests ...
+
+### Security
+- **[critical] Environment file committed to the repository** - .env file(s) present: .env -> Suggestion: Delete it, rotate exposed credentials, ...
+
+## Top fixes
+1. **No automated tests found** - Add automated tests for the core behaviour, ...
+2. **Environment file committed to the repository** - Delete it, rotate exposed credentials, ...
 ```
 
-Without `--exclude examples` the same audit scores 86/100: it finds the fake
-`.env` and the `.db` file inside `examples/bad-repo/`, which are committed on
-purpose so the demo has something to catch.
+RepoSarthi audits itself in CI. The real result of
+`reposarthi audit . --no-llm --exclude examples` on this repository is **100/100
+(Grade A)**. Without `--exclude examples` it scores 86/100, because it then
+finds the deliberate fake `.env` and `.db` inside the demo project.
 
-## Scoring methodology
+A short summary goes to **stderr** so stdout stays a clean report:
 
-The score is out of 100, split across six categories:
+```text
+bad-repo: 8 static finding(s), 0 LLM finding(s) | score 62/100 (Grade C) | static-only (--no-llm)
+```
 
-| Category | Weight | What it covers |
-| --- | --- | --- |
-| Tests | 25 | Test files exist; test-to-source ratio is at least 0.10. |
-| Security | 25 | No committed `.env`; no credential-shaped strings in text files. |
-| Docs | 15 | README present and at least 20 lines; a license file. |
-| CICD | 15 | CI configuration present; a Dockerfile or docker-compose file. |
-| Hygiene | 10 | `.gitignore`; no committed databases, scratch folders, nested copies, or root clutter. |
-| Dependencies | 10 | `requirements.txt` pins versions. |
+---
 
-Each category starts at its full weight. Every finding deducts a share of that
-category's weight, and a category never drops below 0:
+## 4. Scoring methodology
+
+The score is out of 100. Each category starts at its full weight; every finding
+deducts a share of that category's weight, and a category never drops below 0.
 
 | Severity | Deduction |
-| --- | --- |
+| :--- | :--- |
 | critical | 40% of the category weight |
 | major | 20% |
 | minor | 8% |
 | info | 0% |
 
-For example, one critical finding in Tests costs 10 of its 25 points. The total
-is the sum of the category scores, rounded half-up to an integer, and the grade
-follows from it:
+Example: one critical finding in Tests costs 10 of its 25 points. The total is the
+sum of the category scores, rounded half-up to an integer.
 
 | Grade | Total |
-| --- | --- |
+| :-: | :-- |
 | A | 85 or more |
 | B | 70 to 84 |
 | C | 55 to 69 |
 | D | 40 to 54 |
 | F | below 40 |
 
-Only static findings are scored. LLM findings are listed in the report as
-advisory notes and have no effect on the score or grade. Findings in categories
-that are not in the table above are reported but not scored.
+Only static findings are scored. LLM findings are shown in the report as advisory
+notes and have no effect on the score or grade, which keeps scores reproducible.
+Findings in categories outside the table are reported but not scored.
 
-## Optional LLM review
+---
 
-RepoSarthi talks to any OpenAI-compatible chat API using only the Python
-standard library. Configure it with environment variables:
+## 5. Usage reference
+
+```bash
+reposarthi audit <source> [--format md|json] [--out PATH] [--no-llm]
+                          [--min-grade A-F] [--exclude PATH]...
+reposarthi --version
+```
+
+| Option | Meaning |
+| :--- | :--- |
+| `<source>` | GitHub URL (`https://...`, `git@...`) or a local folder. |
+| `--format md\|json` | Report format (default `md`). |
+| `--out PATH` | Write the report to a file instead of stdout. Refused if the path is inside the audited project. |
+| `--no-llm` | Force static-only mode, even if an API key is set. |
+| `--min-grade A-F` | Exit with code 1 when the grade is below this letter. |
+| `--exclude PATH`, `-x PATH` | Leave a path or glob out of the audit (repeatable), e.g. `-x examples -x "*.log"`. |
+
+| Exit code | Meaning |
+| :-: | :--- |
+| `0` | The audit completed (and the `--min-grade` gate, if any, passed). |
+| `1` | The grade is below `--min-grade`. The report is still printed. |
+| `2` | Bad input: missing folder, failed clone, invalid option, forbidden `--out`. |
+
+`--exclude` removes files during the tree walk, so they reach no check (including
+the secret scan). Root-level checks (README, LICENSE, `.gitignore`, Docker, CI)
+always look at the real project root, so excluding a folder cannot hide a missing README.
+
+---
+
+## 6. Optional LLM review
+
+RepoSarthi talks to any OpenAI-compatible chat API using only the Python standard
+library. Configure it with environment variables:
 
 | Variable | Default | Meaning |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `REPOSARTHI_API_KEY` | none (LLM review is off) | API key. Must be non-empty to enable LLM review. |
 | `REPOSARTHI_BASE_URL` | `https://api.openai.com/v1` | Base URL of the API. |
 | `REPOSARTHI_MODEL` | `gpt-4o-mini` | Model name. |
 
-Provider settings:
-
 | Provider | `REPOSARTHI_BASE_URL` | `REPOSARTHI_API_KEY` | Example `REPOSARTHI_MODEL` |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | OpenAI (default) | `https://api.openai.com/v1` | your OpenAI key | `gpt-4o-mini` |
 | Groq | `https://api.groq.com/openai/v1` | your Groq key | `llama-3.3-70b-versatile` |
 | Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` | your Gemini API key | `gemini-2.0-flash` |
 | Ollama (local) | `http://localhost:11434/v1` | any non-empty value (Ollama ignores it) | a model you have pulled, e.g. `llama3.2` |
 | Arena | the OpenAI-compatible base URL from your Arena account | your Arena key | a model listed by Arena |
 
-Model names change often; check your provider for current ones. Groq and
-Ollama base URLs follow their OpenAI-compatibility docs. The Gemini URL and the
-Arena row were not re-checked against the providers when this README was
-written, so confirm them with the provider's documentation if a request fails.
+Groq and Ollama base URLs were checked against their documentation. The Gemini URL
+and the Arena row could **not** be re-verified when this README was written, so
+confirm them with the provider if a request fails. Model names change often.
 
 ```bash
 export REPOSARTHI_API_KEY=...
@@ -180,40 +243,133 @@ reposarthi audit https://github.com/owner/repo
 ```
 
 What gets sent: up to about 60,000 characters of source files and manifests
-(entry points and manifests first, then the largest source files; tests and
+(manifests and entry points first, then the largest source files; tests and
 lockfiles are skipped). Credential-shaped strings are replaced with
 `[REDACTED ...]` before anything leaves your machine. If the endpoint is
 unreachable or returns an error, the audit still completes in static-only mode.
 
-## Development
+---
+
+## 7. Architecture
+
+```mermaid
+flowchart LR
+    SRC["GitHub URL or local folder"] --> COL["collector.py"]
+    COL -->|"URL: shallow clone to temp dir, removed afterwards"| GIT["gitinfo.py"]
+    COL --> SNAP["RepoSnapshot"]
+    SNAP --> CHK["15 static checks"]
+    CHK --> SCORE["scoring.py<br/>score + grade"]
+    SNAP -. "API key set and no --no-llm" .-> AGT["3 LLM reviewers"]
+    AGT -. "advisory findings" .-> REP
+    CHK --> REP["report.py<br/>Markdown or JSON"]
+    SCORE --> REP
+    REP --> OUT["stdout or --out file"]
+```
+
+Design rules: deterministic output, read-only on the audited repository, LLM
+output advisory only, secrets redacted before any model call, and no module over
+300 lines. Details are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+---
+
+## 8. Repository structure
+
+```text
+RepoSarthi
+├── reposarthi/               # The package
+│   ├── cli.py                # Typer CLI: audit command, exit codes, stderr summary
+│   ├── collector.py          # Folder/clone -> RepoSnapshot (read-only)
+│   ├── gitinfo.py            # git clone --depth 50 and read-only history stats
+│   ├── excludes.py           # --exclude path/glob matching
+│   ├── models.py             # Finding, RepoSnapshot, severities
+│   ├── check_registry.py     # @check decorator, registry, failure isolation
+│   ├── checks.py             # The 15 rules
+│   ├── nested.py             # nested-duplicate heuristic
+│   ├── secrets.py            # secret-pattern scan and redact()
+│   ├── scoring.py            # weights, deductions, grade
+│   ├── report.py             # Markdown and JSON renderers
+│   ├── llm.py                # stdlib OpenAI-compatible chat client
+│   ├── agents.py             # file planning, 3 reviewers, synthesise()
+│   └── agent_parse.py        # defensive parsing of model replies
+├── tests/                    # pytest suite mirroring the module names
+├── examples/bad-repo/        # Intentionally bad demo project (fake .env, .db)
+├── docs/                     # ARCHITECTURE.md, CHECKS.md
+├── .github/workflows/ci.yml  # tests (Linux + Windows), build, self-audit gate
+├── Dockerfile                # Run the CLI without installing Python
+├── demo.sh, Makefile         # demo / test / build shortcuts
+├── DECISIONS.md              # Design decisions and trade-offs, step by step
+├── CHANGELOG.md, CONTRIBUTING.md, SECURITY.md
+└── pyproject.toml            # hatchling build, console script "reposarthi"
+```
+
+---
+
+## 9. Development and CI
 
 ```bash
-make test     # run the test suite
-make build    # build the sdist and wheel into dist/
+pip install -e ".[dev]"
+make test     # python -m pytest
+make build    # python -m build  (sdist + wheel in dist/)
 make demo     # audit examples/bad-repo and print the report
 ```
 
-## Continuous integration
+The suite has 300+ tests: unit tests per module, CLI integration tests with
+fixture repositories built in `tmp_path`, a fake HTTP transport plus a real local
+server for the LLM client, and tests that guard the project's own rules.
 
-`.github/workflows/ci.yml` runs on every push and pull request: the test suite on
-Linux and Windows (Python 3.11 and 3.12), a package build with `twine check`, and
-a self-audit that fails the build if RepoSarthi's own grade drops below B.
+`.github/workflows/ci.yml` runs on every push and pull request:
 
-A `Dockerfile` is included for running the tool without installing Python:
+- **test** - the suite on Linux and Windows, Python 3.11 and 3.12
+- **build** - `python -m build` and `twine check`
+- **dogfood** - RepoSarthi audits itself and fails the build below grade B
+
+A `Dockerfile` is included. It has not been built in CI, so treat it as unverified:
 
 ```bash
 docker build -t reposarthi .
 docker run --rm -v "$PWD:/project:ro" reposarthi audit /project --no-llm
 ```
 
-## Roadmap
+Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-- **v0.2** - `--fix`: open pull requests that apply safe fixes (add a
-  `.gitignore`, a license, a CI workflow skeleton).
-- **v0.2** - More languages: language-specific checks beyond the Python-centric
-  dependency rule (`package.json`, `go.mod`, `Cargo.toml`, `pom.xml`).
-- Later - SARIF output for code-scanning dashboards, and configurable rules and
-  weights.
+---
+
+## 10. Limitations
+
+- Heuristic checks produce false positives and false negatives. Treat the report as
+  a prompt for review, not a verdict.
+- `tests-missing` only recognises fixed file and folder patterns. A project with
+  tests laid out differently will be flagged.
+- Dependency checking covers `requirements.txt` only.
+- CI detection recognises GitHub Actions, GitLab CI, and a root `ci.yml`.
+- The secret scan looks for three pattern types in files under 1 MiB. It is not a
+  substitute for a real secret scanner, and a leaked secret should be rotated even
+  if RepoSarthi did not find it.
+- LLM review is advisory, depends on the model you configure, and can be wrong.
+- Not yet published to PyPI; the Docker image is not built in CI.
+
+---
+
+## 11. Roadmap
+
+- **v0.2** - `--fix`: open pull requests that apply safe fixes (add a `.gitignore`,
+  a license, a CI workflow skeleton).
+- **v0.2** - More languages: dependency checks beyond `requirements.txt`
+  (`package.json`, `go.mod`, `Cargo.toml`, `pom.xml`) and more test layouts.
+- **v0.2** - More CI systems (CircleCI, Jenkins, Azure Pipelines).
+- Later - SARIF output for code-scanning dashboards, configurable rules and weights,
+  and publishing to PyPI.
+
+---
+
+## 12. Documentation index
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) - pipeline, modules, design rules, LLM flow
+- [docs/CHECKS.md](docs/CHECKS.md) - every check, its edge cases, and how to add one
+- [DECISIONS.md](DECISIONS.md) - the decision log kept while building the tool
+- [CHANGELOG.md](CHANGELOG.md) - release notes
+- [CONTRIBUTING.md](CONTRIBUTING.md) - dev setup and pull-request checklist
+- [SECURITY.md](SECURITY.md) - how to report a vulnerability, and what the tool does with your data
 
 ## License
 

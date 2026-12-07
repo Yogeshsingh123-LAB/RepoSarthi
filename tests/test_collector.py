@@ -242,7 +242,8 @@ def test_collect_scoped_clones_remote_and_cleans_up(
         clone_dir = snapshot.temp_dir
         assert clone_dir is not None
         assert clone_dir.exists()
-        assert clone_dir.is_relative_to(Path(tempfile.gettempdir()).resolve())
+        # Resolve both sides: Windows CI reports TEMP as an 8.3 short path (RUNNER~1).
+        assert clone_dir.resolve().is_relative_to(Path(tempfile.gettempdir()).resolve())
         assert snapshot.root == clone_dir / "repo"
         assert snapshot.all_files == [Path("main.py")]
         assert snapshot.git_stats["commits"] == 1

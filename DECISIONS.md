@@ -349,3 +349,44 @@ RepoSarthi is a Python CLI tool that audits a GitHub repository or local project
 - **Not done.** Per the review, no live scan of CredBridge or other third-party
   repos was run here. The `main.py`/`tasks.py`/`deskmate-lite` files in the
   working folder remain untracked and unrelated.
+## Step 10 — CI fix and repository documentation
+
+- **Windows CI failure, root cause.** The first GitHub run passed on Linux, build
+  and the dogfood job but failed both Windows test jobs. The cause was a test, not
+  the tool: `test_collect_scoped_clones_remote_and_cleans_up` compared the clone
+  directory with `tempfile.gettempdir().resolve()`, and GitHub's Windows runners
+  report `TEMP` as an 8.3 short path (`C:\Users\RUNNER~1\...`). The log itself
+  needs admin rights to download, so the diagnosis came from the job annotations
+  plus reproducing the same condition locally (setting `TEMP` to a short path
+  made the same test fail), then resolving both sides of the comparison. The fix
+  was verified locally under a short `TEMP`; it is confirmed on GitHub only if the
+  next CI run is green.
+- **Documentation is modelled on the owner's other repositories** (CredBridge and
+  VidyutFlow READMEs, read from GitHub): a one-line pitch, a status table with an
+  honest "Built / Limited / Not yet" column, a contents list, a Mermaid
+  architecture diagram, a repository-structure tree, quick start, a documentation
+  index, and an explicit limitations section. Their emoji headings and
+  hackathon-specific sections were deliberately not copied: this is a developer
+  tool, and the README stays ASCII-friendly like the report output.
+- **Honesty over polish.** The README says the package is not on PyPI, that the
+  Dockerfile is not built in CI, that Gemini/Arena settings are unverified, and
+  that several checks are heuristics. A test fails if the README claims otherwise.
+  The README badge shows the real self-audit score (100/100 with `examples`
+  excluded).
+- **New files.** `docs/ARCHITECTURE.md`, `docs/CHECKS.md`, `CHANGELOG.md`,
+  `CONTRIBUTING.md`, `SECURITY.md`, issue templates (bug, feature), and a pull
+  request template. `SECURITY.md` documents what data leaves the machine in LLM
+  mode and says plainly that pattern-based redaction is not a guarantee. It asks for
+  private vulnerability reporting via GitHub; that feature must be enabled in the
+  repository settings, which this session cannot do.
+- **CI badge** in the README points at `ci.yml` on `main`.
+- **Docs cannot drift (`tests/test_docs.py`).** Tests assert that every registered
+  check appears in `docs/CHECKS.md` with its real category and severity, that the
+  documented severities match what the checks emit through the real pipeline,
+  that every relative link in the docs resolves, that all CLI options and env vars
+  are documented, that every module has a mirrored test file, and that no Python
+  file exceeds 300 lines.
+- **Not done on purpose.** No repository topics, description edits, releases, or
+  GitHub settings were changed: those are account-level actions that were not
+  requested. Suggested topics: `python`, `cli`, `code-quality`, `repository-audit`,
+  `production-readiness`, `devops`.

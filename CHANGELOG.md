@@ -1,0 +1,30 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [0.1.0] - Unreleased
+
+First version. Not published to PyPI yet.
+
+### Added
+
+- `reposarthi audit <source>` for GitHub URLs and local folders, with `--format md|json`,
+  `--out`, `--no-llm`, `--min-grade A-F`, `--exclude`/`-x`, and `--version`.
+- 15 deterministic static checks across Docs, Hygiene, Security, Tests, CICD, and
+  Dependencies, including a light secret-pattern scan and a nested-copy heuristic.
+- Deterministic scoring: category weights (Tests 25, Security 25, Docs 15, CICD 15,
+  Hygiene 10, Dependencies 10), severity deductions, and A-F grades.
+- Markdown and JSON reports; a one-line summary on stderr; exit codes 0, 1, and 2.
+- Optional LLM review (Security, Tests, Architecture) over any OpenAI-compatible
+  API using only the standard library, with secret redaction and defensive parsing.
+  Advisory only: it never changes the score.
+- Read-only guarantee for the audited repository; temporary clones are always removed.
+- GitHub Actions workflow (tests on Linux and Windows, build, self-audit gate),
+  a Dockerfile, a demo script, and a Makefile.
+
+### Known limitations
+
+- Heuristic checks; see [docs/CHECKS.md](docs/CHECKS.md).
+- Dependency checking covers `requirements.txt` only.
+- The Dockerfile has not been built in CI.
