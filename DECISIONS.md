@@ -94,4 +94,28 @@ RepoDoctor is a Python CLI tool that audits a GitHub repository or local project
   root; nested Markdown does not count. README line count is computed on the
   `readme`-prefixed file at the root.
 
+## Step 4 — scoring
+
+- **Category scores are floats rounded to two decimals.** The spec's percentages
+  do not always land on integers (a Docs minor costs `15 × 0.08 = 1.2`), so
+  per-category points keep fractional values, rounded to 2 dp to avoid float
+  noise leaking into reports.
+- **Total near half points rounds up.** The total is
+  `floor(sum + 0.5)` clamped to 0-100, then converted to `int`. Half-up was
+  chosen over Python's banker's rounding so a score reads the way a human
+  expects, and so grade boundaries (85/70/55/40) are stable.
+- **The grade comes from the rounded integer total**, not the raw float sum,
+  which keeps the displayed score and the displayed grade consistent.
+- **Deductions stack and are floored per category**, never below zero. A
+  category can therefore be exhausted without affecting other categories.
+- **Unknown categories are ignored.** Findings in categories outside the weight
+  table (for example internal diagnostics) deduct nothing but are still kept in
+  the findings list for reporting.
+- **`info` findings cost nothing** (including the `info` finding emitted when a
+  check crashes), so a broken check cannot silently lower the score.
+- **Purity.** `score` accepts any iterable of findings, performs no I/O, and
+  returns a frozen `ScoreResult`; repeated calls with equal findings are equal
+  by value.
+
+
 
